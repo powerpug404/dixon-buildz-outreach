@@ -17,18 +17,18 @@ button,select,input,textarea{background:#232426;color:var(--ink);font:inherit;bo
 <section><button id=cloudSave class=red>Back up all jobs now</button><button id=cloudAuto>Enable automatic backups</button><button id=cloudList>Refresh files</button><a id=cloudLink target="_blank" rel="noopener noreferrer">Open app folder ↗</a></section>
 <small>Backups include all jobs, notes, contacts and original workbooks. Automatic backups update one file per day per session after changes. Restore explicitly on another device. Concurrent edits do not merge.</small>
 <section><select id=cloudFiles aria-label="OneDrive files" style="flex:1;min-width:0"></select><button id=cloudGet>Restore or import</button></section>
-<small>For Excel import, place the workbook in the app folder, refresh files, then select it to import into the current job.</small>
+<small>For workbook import, place Excel, CSV, or TSV files in the app folder, refresh files, then select a file to add it to the current job.</small>
 </div>
 <details id=cloudSetup><summary>Microsoft connection setup</summary>
 <p>Register Dixon Buildz Outreach in <a target="_blank" rel="noopener noreferrer" href="https://entra.microsoft.com/">Microsoft Entra</a> for personal Microsoft accounts. Choose Single-page application and use this exact redirect URI.</p>
 <code style="overflow-wrap:anywhere">https://powerpug404.github.io/dixon-buildz-outreach/</code>
 <p>Use delegated Microsoft Graph Files.ReadWrite.AppFolder access. Enter only the public application (client) ID from your own registration. Never enter a password or client secret here.</p>
 <nav><input id=clientID placeholder="Application (client) ID" aria-label="Application client ID" style="flex:1"><button id=applyID>Save on this browser</button></nav></details></aside>
-<nav id=tabs><button id=subtab class=active>Subs</button><button id=leadtab>Leads</button><button id=projecttab>Project</button><button id=delaytab>Delay Variables</button><button id=booktab>Workbooks</button><button id=excel class=right>Import Excel</button><button id=rename>Rename job</button></nav>
-<input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb">
-<aside hidden id=books><section><h2>Job workbooks</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button></section>
+<nav id=tabs><button id=subtab class=active>Subs</button><button id=leadtab>Leads</button><button id=projecttab>Project</button><button id=delaytab>Delay Variables</button><button id=booktab>Files & Workbooks</button><button id=excel class=right>Import files</button><button id=rename>Rename job</button></nav>
+<input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.eml,.msg">
+<aside hidden id=books><section><h2>Job files</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button><button id=excelMore class=red>+ Import files</button></section>
 <section id=library><select id=book aria-label=Workbook></select><select id=sheet aria-label=Worksheet></select><label>Header row <input type=number min=1 id=headerRow value=1></label></section>
-<div id=bookMsg role=status></div>
+<div id=bookMsg role=status></div><small>Import multiple Excel, CSV, or TSV tables for preview. You can also attach PDFs, Word documents, email files, and work photos to this job; download those originals here.</small>
 <div id=viewer hidden>
 <section><input id=findRows type=search placeholder="Search sheet" aria-label="Search sheet"><select id=column aria-label="Filter column"></select><select id=value aria-label="Filter value"></select><button id=sheetCSV>Export filtered CSV</button></section>
 <div id=preview></div><section><span id=rowCount></span><button id=prev class=right>Previous</button><button id=next>Next</button></section>
@@ -174,6 +174,7 @@ $('rename').onclick=()=>{let name=prompt('Job name',jobs[j].name)?.trim();if(!na
 function switchTab(on){$('books').hidden=!on;if(on){for(const id of ['outreach','leads','project','delays'])$(id).hidden=true;for(const id of ['subtab','leadtab','projecttab','delaytab'])$(id).classList.remove('active');$('booktab').classList.add('active');showBooks()}else{activate('subs');$('booktab').classList.remove('active')}}
 $('booktab').onclick=()=>switchTab(true);$('subtab').onclick=()=>switchTab(false)
 $('excel').onclick=()=>$('upload').click()
+$('excelMore').onclick=()=>$('upload').click()
 let loader
 function reader(){
 if(window.XLSX)return Promise.resolve()
@@ -184,14 +185,18 @@ $('upload').onchange=async e=>{
 let files=[...e.target.files];e.target.value='';await importBooks(files)}
 async function importBooks(files){let target=books()
 if(!files.length)return
-$('books').hidden=false;$('bookMsg').textContent='Reading Excel…';document.querySelector('main').inert=true
+const tabular=/\.(xlsx|xls|xlsm|xlsb|csv|tsv|txt)$/i,supported=/\.(xlsx|xls|xlsm|xlsb|csv|tsv|txt|pdf|doc|docx|jpg|jpeg|png|eml|msg)$/i
+$('books').hidden=false;$('bookMsg').textContent='Importing '+files.length+' file'+(files.length===1?'':'s')+'…';document.querySelector('main').inert=true
 try{await reader()
 for(let file of files){try{
-if(!/\.xls[xmb]?$/i.test(file.name)||file.size>32*1024*1024)throw Error()
+if(!supported.test(file.name)||file.size>32*1024*1024)throw Error()
 let bytes=await bytesOf(file)
-if(target.some(b=>b.bytes===bytes)){alert(file.name+' already saved for this job.');continue}
-workbook(bytes);target.unshift({name:file.name,bytes,added:new Date().toISOString()});persist()
-}catch{alert('Could not read '+file.name+'. Use an unencrypted Excel file up to 32 MB.')}}}
+if(target.some(b=>b.bytes===bytes&&b.name===file.name)){alert(file.name+' is already attached to this job.');continue}
+let kind=tabular.test(file.name)?(/\.(csv|tsv|txt)$/i.test(file.name)?'table':'workbook'):'attachment',sheets=[]
+if(kind!=='attachment')sheets=workbook(bytes).SheetNames
+target.unshift({name:file.name,bytes,added:new Date().toISOString(),kind,sheets});persist()
+}catch{alert('Could not import '+file.name+'. Use an unencrypted spreadsheet or supported attachment under 32 MB.')}}
+msg('Imported '+files.length+' selected file'+(files.length===1?'':'s')+'. Choose a file to preview it.')}
 catch(err){alert(err.message)}finally{document.querySelector('main').inert=false;switchTab(true)}}
 let wb,token=0,grid=[],headers=[],filtered=[],selected=new Set(),page=0,order=-1,direction=1
 const currentBook=()=>books()[$('book').selectedIndex],msg=s=>$('bookMsg').textContent=s
@@ -204,11 +209,11 @@ msg(blank?'Import Excel to view sheets, organize rows and add subcontractors.':'
 if(!blank&&!$('books').hidden)openBook()
 }
 async function openBook(){
-let b=currentBook(),t=++token;$('viewer').hidden=true;$('sheet').innerHTML='';msg('Opening workbook…')
+let b=currentBook(),t=++token;$('viewer').hidden=true;$('sheet').innerHTML='';if(b.kind==='attachment'){msg('Attached file · '+(b.type||b.name.split('.').pop().toUpperCase())+' · '+new Date(b.added).toLocaleDateString()+'. Download the original above.');return}msg('Opening workbook…')
 try{await reader();if(token!==t)return;wb=workbook(b.bytes);$('sheet').innerHTML=options(wb.SheetNames);openSheet()}
 catch{if(t===token)msg('Preview unavailable. Check your connection or download the original.')}}
 $('book').onchange=openBook
-$('original').onclick=()=>{let b=currentBook();download(b.name,Uint8Array.from(atob(b.bytes),c=>c.charCodeAt(0)),'application/octet-stream')}
+$('original').onclick=()=>{let b=currentBook();download(b.name,Uint8Array.from(atob(b.bytes),c=>c.charCodeAt(0)),/\.csv$/i.test(b.name)?'text/csv':/\.(tsv|txt)$/i.test(b.name)?'text/tab-separated-values':'application/octet-stream')}
 $('moveBook').onclick=()=>{let n=Number(prompt('Destination job number\n'+jobs.map((x,i)=>(i+1)+' · '+x.name).join('\n')))-1;if(!jobs[n]||n===j)return
 let dest=jobs[n].books||=[];if(dest.some(x=>x.bytes===currentBook().bytes))return alert('Already in that job')
 dest.push(books().splice($('book').selectedIndex,1)[0]);showBooks();persist()}
@@ -321,7 +326,7 @@ return res.json()}
 async function listOnline(){
 let c=cloud,all=[],path='items/'+encodeURIComponent(c.root)+'/children'
 while(path){let page=await graph(c,path);all.push(...page.value);path=page['@odata.nextLink']}
-filesOnline=all.filter(f=>f.file&&/\.(json|xls[xmb]?)$/i.test(f.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime))
+filesOnline=all.filter(f=>f.file&&/\.(json|xlsx|xls|xlsm|xlsb|csv|tsv|txt|pdf|doc|docx|jpg|jpeg|png|eml|msg)$/i.test(f.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime))
 $('cloudFiles').innerHTML=options(filesOnline.length?filesOnline.map(f=>f.name+' · '+new Date(f.lastModifiedDateTime).toLocaleString()):['No backups or workbooks yet'])
 $('cloudGet').disabled=!filesOnline.length}
 async function connectCloud(){
@@ -354,7 +359,8 @@ return cloudQueue}
 function scheduleCloud(){if(automatic){clearTimeout(cloudTimer);cloudNote('Changes pending. Keep this page open until saved.');cloudTimer=setTimeout(()=>uploadOnline(true),4000)}}
 async function getOnline(){
 let c=cloud,item=filesOnline[$('cloudFiles').selectedIndex],isBackup=/\.json$/i.test(item.name),job=jobs[j]
-if(!isBackup&&item.size>32*1024*1024)throw Error('Workbook exceeds 32 MB.')
+if(!item)throw Error('Choose a file first.')
+if(!isBackup&&item.size>32*1024*1024)throw Error('File exceeds 32 MB.')
 let itemPath='items/'+encodeURIComponent(item.id),info=await graph(c,itemPath)
 let url=info['@microsoft.graph.downloadUrl']
 if(!url){info=await graph(c,itemPath+'?select=id,@microsoft.graph.downloadUrl');url=info['@microsoft.graph.downloadUrl']}
