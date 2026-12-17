@@ -8,6 +8,20 @@
 <main><nav><select id=job aria-label=Job></select><button id=newjob>+ New job</button><button class=right id=importer>Import CSV</button><button class=red id=add>+ Add sub</button></nav>
 <div id=vault><nav><span id=notice>Checking backups…</span><button id=backup class=right>Download full backup</button><button id=auto>OneDrive / local folder</button><button id=restore>Restore backup</button></nav>
 <small id=autoStatus></small><small>Folder backups update after changes while this tab stays open. Browser data can be cleared. Keep a recent JSON backup outside your browser. It contains private contacts, notes and original Excel files. Store it securely.</small></div>
+<aside style="padding:15px;margin-bottom:14px">
+<nav><strong>OneDrive</strong><span id=cloudState role=status>Disconnected</span><button class=right id=connect>Sign in with Microsoft</button><a href="https://onedrive.live.com/" target="_blank" rel="noopener noreferrer">Open OneDrive ↗</a></nav>
+<small id=cloudMsg role=status>Manual backup works now. Download a full backup above, then upload the JSON file to OneDrive.</small>
+<div id=online hidden>
+<section><button id=cloudSave class=red>Back up all jobs now</button><button id=cloudAuto>Enable automatic backups</button><button id=cloudList>Refresh files</button><a id=cloudLink target="_blank" rel="noopener noreferrer">Open app folder ↗</a></section>
+<small>Backups include all jobs, notes, contacts and original workbooks. Automatic backups update one file per day per session after changes. Restore explicitly on another device. Concurrent edits do not merge.</small>
+<section><select id=cloudFiles aria-label="OneDrive files" style="flex:1;min-width:0"></select><button id=cloudGet>Restore or import</button></section>
+<small>For Excel import, place the workbook in the app folder, refresh files, then select it to import into the current job.</small>
+</div>
+<details id=cloudSetup><summary>Microsoft connection setup</summary>
+<p>Register Dixon Buildz Outreach in <a target="_blank" rel="noopener noreferrer" href="https://entra.microsoft.com/">Microsoft Entra</a> for personal Microsoft accounts. Choose Single-page application and use this exact redirect URI.</p>
+<code style="overflow-wrap:anywhere">https://powerpug404.github.io/dixon-buildz-outreach/</code>
+<p>Use delegated Microsoft Graph Files.ReadWrite.AppFolder access. Enter only the public application (client) ID from your own registration. Never enter a password or client secret here.</p>
+<nav><input id=clientID placeholder="Application (client) ID" aria-label="Application client ID" style="flex:1"><button id=applyID>Save on this browser</button></nav></details></aside>
 <nav id=tabs><button id=subtab class=active>Outreach</button><button id=booktab>Workbooks</button><button id=excel class=right>Import Excel</button><button id=rename>Rename job</button></nav>
 <input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb">
 <aside hidden id=books><section><h2>Job workbooks</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button></section>
@@ -100,7 +114,7 @@ function transaction(write){
 return new Promise((ok,fail)=>{let tx=db.transaction('data',write?'readwrite':'readonly'),store=tx.objectStore('data'),r=write?store.put(write,'jobs'):store.get('jobs');tx.oncomplete=()=>ok(r.result);tx.onabort=()=>fail(tx.error)})}
 function pack(){return JSON.stringify({format:'DixonBuildz-2',created:new Date().toISOString(),jobs})}
 function persist(){
-revision++;dirty=true;status()
+revision++;dirty=true;status();scheduleCloud()
 if(db)transaction(jobs).catch(()=>{db=null;status();alert('Browser save failed. Download a backup now.')})
 if(folder){clearTimeout(timer);$('autoStatus').textContent='Folder backup pending. Keep this tab open.';timer=setTimeout(writeFolder,1200)}
 }
@@ -127,11 +141,12 @@ function unpack(s){
 let raw=JSON.parse(s),a=Array.isArray(raw)?raw:raw?.format==='DixonBuildz-2'?raw.jobs:null
 if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.values(r).every(v=>typeof v==='string'))&&(!('books'in x)||Array.isArray(x.books)&&x.books.every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
 return a}
-$('json').onchange=async e=>{try{
-let a=unpack(await e.target.files[0].text())
+$('json').onchange=e=>restoreFile(e.target.files[0])
+async function restoreFile(file){try{
+let a=unpack(await file.text())
 if(!confirm('Replace all current jobs with '+a.length+' jobs, '+a.reduce((n,x)=>n+x.subs.length,0)+' subs and '+a.reduce((n,x)=>n+(x.books||[]).length,0)+' workbooks? A safety copy of current data will download first.'))return
-manual();stopFolder();jobs=a;j=0;reset();showBooks();save()
-}catch{alert('Could not restore this file. Choose a Dixon Buildz JSON backup.')}finally{e.target.value=''}}
+manual();stopFolder();pauseCloud();jobs=a;j=0;reset();showBooks();save()
+}catch{alert('Could not restore this file. Choose a Dixon Buildz JSON backup.')}finally{$('json').value=''}}
 $('rename').onclick=()=>{let name=prompt('Job name',jobs[j].name)?.trim();if(!name)return;if(jobs.some((x,i)=>i!==j&&norm(x.name)===norm(name)))return alert('Job already exists');jobs[j].name=name;reset();save()}
 function switchTab(on){$('books').hidden=!on;$('outreach').hidden=on;$('booktab').classList.toggle('active',on);$('subtab').classList.toggle('active',!on);if(on)showBooks()}
 $('booktab').onclick=()=>switchTab(true);$('subtab').onclick=()=>switchTab(false)
@@ -143,7 +158,8 @@ return loader||=new Promise((resolve,reject)=>{let s=document.createElement('scr
 function workbook(bytes){let w=XLSX.read(bytes,{type:'base64',cellHTML:false,bookVBA:false});if(!w.SheetNames.length)throw Error();return w}
 function bytesOf(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
 $('upload').onchange=async e=>{
-let target=books(),files=[...e.target.files];e.target.value=''
+let files=[...e.target.files];e.target.value='';await importBooks(files)}
+async function importBooks(files){let target=books()
 if(!files.length)return
 $('books').hidden=false;$('bookMsg').textContent='Reading Excel…';document.querySelector('main').inert=true
 try{await reader()
@@ -229,5 +245,105 @@ if(old)jobs=old
 else if(localStorage.getItem(key)){jobs=unpack(localStorage.getItem(key));await transaction(jobs)}
 }catch{db=null;try{if(localStorage.getItem(key))jobs=unpack(localStorage.getItem(key))}catch{}}
 reset();status();stopFolder();document.querySelector('main').inert=false}
-boot()
+// Microsoft identity platform SPA. Tokens stay in memory and are never part of pack().
+const redirect='https://powerpug404.github.io/dixon-buildz-outreach/'
+const authority='https://login.microsoftonline.com/consumers/oauth2/v2.0/'
+const graphBase='https://graph.microsoft.com/v1.0/me/drive/'
+const scope='https://graph.microsoft.com/Files.ReadWrite.AppFolder offline_access'
+const clientKey='dixon-cloud-client',pendingKey='dixon-pkce'
+const validID=s=>/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(s)
+let cloud=null,automatic=false,cloudTimer,cloudQueue=Promise.resolve(),filesOnline=[]
+const cloudNote=s=>$('cloudMsg').textContent=s
+function cloudUI(){
+$('online').hidden=!cloud;$('cloudSetup').hidden=!!cloud
+$('connect').textContent=cloud?'Disconnect':'Sign in with Microsoft'
+$('cloudState').textContent=cloud?(automatic?'Automatic backups on':'Connected · manual backups'):'Disconnected'
+$('cloudAuto').textContent=automatic?'Pause automatic backups':'Enable automatic backups'
+}
+function pauseCloud(){clearTimeout(cloudTimer);automatic=false;cloudUI()}
+function disconnect(){cloud=null;pauseCloud();filesOnline=[];$('cloudFiles').innerHTML='';$('cloudLink').removeAttribute('href');cloudNote('Disconnected from this tracker. Local data is unchanged.')}
+$('applyID').onclick=()=>{let id=$('clientID').value.trim();if(!validID(id))return cloudNote('Enter a valid application ID from Microsoft Entra.')
+localStorage.setItem(clientKey,id);$('cloudSetup').open=false;cloudNote('Application ID saved. Sign in with Microsoft to connect.')}
+function url64(data){return btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
+async function login(){
+if(cloud)return disconnect()
+let id=localStorage.getItem(clientKey)
+if(!validID(id)){$('cloudSetup').open=true;return cloudNote('Microsoft app registration required. You can still upload downloaded backups using Open OneDrive.')}
+if(!db||folder)return cloudNote('Save a local backup and stop any folder backup before signing in. Sign-in reloads the page and needs browser storage.')
+let verifier=url64(crypto.getRandomValues(new Uint8Array(48))),state=crypto.randomUUID()
+let challenge=url64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
+await transaction(jobs)
+sessionStorage.setItem(pendingKey,JSON.stringify({id,state,verifier,time:Date.now()}))
+location.assign(authority+'authorize?'+new URLSearchParams({client_id:id,scope,redirect_uri:redirect,response_type:'code',response_mode:'fragment',state,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'}))}
+async function exchange(c,grant){
+let r=await fetch(authority+'token',{method:'POST',body:new URLSearchParams({client_id:c.id,scope,...grant})})
+if(!r.ok)throw Error('Microsoft sign-in expired or registration is incomplete. Disconnect and sign in again.')
+let t=await r.json()
+if(!t.access_token)throw Error('No Microsoft access token received.')
+c.access=t.access_token;c.refresh=t.refresh_token||c.refresh;c.until=Date.now()+Number(t.expires_in||3600)*1000-90000}
+async function graph(c,path,opts={}){
+if(!c||c!==cloud)throw Error('Disconnected.')
+if(Date.now()>c.until){
+if(!c.refresh)throw Error('Session expired. Disconnect and sign in again.')
+c.renewing??=exchange(c,{grant_type:'refresh_token',refresh_token:c.refresh}).finally(()=>c.renewing=null)
+await c.renewing}
+let url=new URL(path,graphBase)
+if(url.origin!=='https://graph.microsoft.com'||cloud!==c)throw Error('Invalid OneDrive request.')
+let res=await fetch(url,{...opts,redirect:'error',headers:{...opts.headers,Authorization:'Bearer '+c.access}})
+if(!res.ok)throw Error('OneDrive request failed ('+res.status+'). Check sign-in, permissions and storage, then retry.')
+if(c!==cloud)throw Error('Disconnected.')
+return res.json()}
+async function listOnline(){
+let c=cloud,all=[],path='items/'+encodeURIComponent(c.root)+'/children'
+while(path){let page=await graph(c,path);all.push(...page.value);path=page['@odata.nextLink']}
+filesOnline=all.filter(f=>f.file&&/\.(json|xls[xmb]?)$/i.test(f.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime))
+$('cloudFiles').innerHTML=options(filesOnline.length?filesOnline.map(f=>f.name+' · '+new Date(f.lastModifiedDateTime).toLocaleString()):['No backups or workbooks yet'])
+$('cloudGet').disabled=!filesOnline.length}
+async function connectCloud(){
+let id=localStorage.getItem(clientKey)||'';$('clientID').value=id
+let args=new URLSearchParams(location.hash.slice(1))
+if(!args.has('code')&&!args.has('error')){if(!validID(id))cloudNote('Direct connection needs a Microsoft app registration. For manual backup, download the JSON file above and upload it using Open OneDrive.');return}
+history.replaceState(null,'',location.pathname)
+let pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');sessionStorage.removeItem(pendingKey)
+if(!pending||pending.id!==id||pending.state!==args.get('state')||Date.now()-pending.time>600000||!args.get('code'))return cloudNote('Sign-in canceled or expired. Try again.')
+let c={id};await exchange(c,{grant_type:'authorization_code',code:args.get('code'),redirect_uri:redirect,code_verifier:pending.verifier})
+cloud=c
+try{let root=await graph(c,'special/approot')
+c.root=root.id;if(root.webUrl?.startsWith('https://'))$('cloudLink').href=root.webUrl
+cloudUI();cloudNote('Connected for this tab. Review backups before enabling automatic uploads.');await listOnline()}
+catch(err){disconnect();throw err}}
+function cloudError(e){pauseCloud();cloudNote(e.message+' Automatic backups paused. Download a local copy.')}
+function uploadOnline(auto=false){
+let c=cloud
+cloudQueue=cloudQueue.then(async()=>{
+if(!c||cloud!==c||(auto&&!automatic))return
+let version=revision,body=pack(),name=auto?'Daily-'+today()+'-'+sessionID+'.json':'Backup-'+stamp()+'-'+crypto.randomUUID().slice(0,8)+'.json'
+if(new Blob([body]).size>240000000)throw Error('Backup too large. Use the manual download option.')
+cloudNote('Uploading all jobs to OneDrive…')
+await graph(c,'items/'+encodeURIComponent(c.root)+':/'+name+':/content',{method:'PUT',headers:{'Content-Type':'application/json'},body})
+if(version===revision){dirty=false;backupLabel='OneDrive backup saved';status()}
+cloudNote('Saved '+name+' at '+new Date().toLocaleTimeString()+(version===revision?'':'. Newer changes still need backup.'))
+await listOnline()
+}).catch(cloudError)
+return cloudQueue}
+function scheduleCloud(){if(automatic){clearTimeout(cloudTimer);cloudNote('Changes pending. Keep this page open until saved.');cloudTimer=setTimeout(()=>uploadOnline(true),4000)}}
+async function getOnline(){
+let c=cloud,item=filesOnline[$('cloudFiles').selectedIndex],isBackup=/\.json$/i.test(item.name),job=jobs[j]
+if(!isBackup&&item.size>32*1024*1024)throw Error('Workbook exceeds 32 MB.')
+let info=await graph(c,'items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl')
+let url=info['@microsoft.graph.downloadUrl']
+if(!url?.startsWith('https://'))throw Error('No workbook or backup download available.')
+let res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+if(!res.ok)throw Error('Download failed. Refresh files and try again.')
+let file=new File([await res.blob()],item.name)
+if(c!==cloud||jobs[j]!==job)return
+if(isBackup){pauseCloud();await restoreFile(file);cloudNote('Restore dialog closed. Automatic uploads are paused.')}
+else if(confirm('Import '+item.name+' into '+job.name+'?'))await importBooks([file])}
+$('connect').onclick=()=>login().catch(cloudError)
+$('cloudSave').onclick=()=>uploadOnline()
+$('cloudAuto').onclick=()=>{if(automatic){pauseCloud();return cloudNote('Automatic backups paused.')}
+if(confirm('Upload all current jobs, private notes and original workbooks to your connected OneDrive now and after changes while this tab is open?')){automatic=true;cloudUI();uploadOnline(true)}}
+$('cloudList').onclick=()=>listOnline().catch(cloudError)
+$('cloudGet').onclick=()=>getOnline().catch(cloudError)
+boot().then(connectCloud).catch(cloudError)
 </script></html>
