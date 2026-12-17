@@ -7,7 +7,7 @@ button,select,input,textarea{background:#232426;color:var(--ink);font:inherit;bo
 @media(max-width:700px){main{width:94%;margin-top:18px}header{padding:10px 3%}header .brandmark{width:115px}#tabs{gap:6px}#tabs button{padding:8px}.right{margin-left:0}#preview{max-height:55vh}td,th{padding:9px 7px}}
 </style>
 <header><svg class="brandmark" viewBox="0 0 180 48" role="img" aria-label="Dixon Buildz"><path d="M5 37V17l22 16V19h27V8h17v27h20V23L108 5l22 18 20-17 25 20" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M48 22h12v12H48zM112 24h12v12h-12z" fill="#151516" stroke="#c62828" stroke-width="2"/></svg><strong>Project Intelligence</strong><span> / &nbsp; Preconstruction</span></header>
-<main><nav><select id=job aria-label=Job></select><button id=newjob>+ New job</button><button class=right id=importer>Import CSV</button><button class=red id=add>+ Add sub</button></nav>
+<main><nav><select id=job aria-label=Job></select><button id=newjob>+ New job</button><button id=rename>Rename job</button><button class=right id=importer>Import CSV</button><button class=red id=add>+ Add sub</button></nav>
 <div id=vault><nav><span id=notice>Checking backups…</span><button id=backup class=right>Download full backup</button><button id=auto>OneDrive / local folder</button><button id=restore>Restore backup</button></nav>
 <small id=autoStatus></small><small>Folder backups update after changes while this tab stays open. Browser data can be cleared. Keep a recent JSON backup outside your browser. It contains private contacts, notes and original Excel files. Store it securely.</small></div>
 <aside style="padding:15px;margin-bottom:14px">
@@ -17,37 +17,37 @@ button,select,input,textarea{background:#232426;color:var(--ink);font:inherit;bo
 <section><button id=cloudSave class=red>Back up all jobs now</button><button id=cloudAuto>Enable automatic backups</button><button id=cloudList>Refresh files</button><a id=cloudLink target="_blank" rel="noopener noreferrer">Open app folder ↗</a></section>
 <small>Backups include all jobs, notes, contacts and original workbooks. Automatic backups update one file per day per session after changes. Restore explicitly on another device. Concurrent edits do not merge.</small>
 <section><select id=cloudFiles aria-label="OneDrive files" style="flex:1;min-width:0"></select><button id=cloudGet>Restore or import</button></section>
-<small>For workbook import, place Excel, CSV, or TSV files in the app folder, refresh files, then select a file to add it to the current job.</small>
+<small>For workbook import, place Excel workbooks in the app folder, refresh files, then add the selected workbook to the active section.</small>
 </div>
 <details id=cloudSetup><summary>Microsoft connection setup</summary>
 <p>Register Dixon Buildz Outreach in <a target="_blank" rel="noopener noreferrer" href="https://entra.microsoft.com/">Microsoft Entra</a> for personal Microsoft accounts. Choose Single-page application and use this exact redirect URI.</p>
 <code style="overflow-wrap:anywhere">https://powerpug404.github.io/dixon-buildz-outreach/</code>
 <p>Use delegated Microsoft Graph Files.ReadWrite.AppFolder access. Enter only the public application (client) ID from your own registration. Never enter a password or client secret here.</p>
 <nav><input id=clientID placeholder="Application (client) ID" aria-label="Application client ID" style="flex:1"><button id=applyID>Save on this browser</button></nav></details></aside>
-<nav id=tabs><button id=subtab class=active>Subs</button><button id=leadtab>Leads</button><button id=projecttab>Project</button><button id=delaytab>Delay Variables</button><button id=booktab>Files & Workbooks</button><button id=excel class=right>Import files</button><button id=rename>Rename job</button></nav>
-<input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.eml,.msg">
-<aside hidden id=books><section><h2>Job files</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button><button id=excelMore class=red>+ Import files</button></section>
+<nav id=tabs><button id=projecttab class=active>Projects</button><button id=subtab>Subs</button><button id=leadtab>Leads</button></nav>
+<input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb">
+<aside hidden id=books><section><h2 id=bookHeading>Project workbooks</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button><button id=excelMore class=red>+ Import files</button></section>
 <section id=library><select id=book aria-label=Workbook></select><select id=sheet aria-label=Worksheet></select><label>Header row <input type=number min=1 id=headerRow value=1></label></section>
-<div id=bookMsg role=status></div><small>Import multiple Excel, CSV, or TSV tables for preview. You can also attach PDFs, Word documents, email files, and work photos to this job; download those originals here.</small>
+<div id=bookMsg role=status></div><small>Upload one or more Excel workbooks for this section. Workbooks stay organized separately under Projects, Subs, or Leads.</small>
 <div id=viewer hidden>
 <section><input id=findRows type=search placeholder="Search sheet" aria-label="Search sheet"><select id=column aria-label="Filter column"></select><select id=value aria-label="Filter value"></select><button id=sheetCSV>Export filtered CSV</button></section>
 <div id=preview></div><section><span id=rowCount></span><button id=prev class=right>Previous</button><button id=next>Next</button></section>
 <details id=links><summary>Add rows to this job’s subcontractors</summary><small>Match columns below. Selected rows take priority over filtered rows. Existing company and trade pairs are skipped. Unrecognized statuses become Unknown.</small><div id=mapping></div><button class=red id=promote>Add to outreach</button></details>
 </div></aside>
-<div id=outreach><h1>Subcontractor outreach</h1><article id=counts></article>
+<div id=outreach hidden><h1>Subcontractor outreach</h1><div id=subFiles></div><article id=counts></article>
 <aside><section><input type=search id=search placeholder="Search companies, contacts or notes" aria-label=Search><select id=trade aria-label=Trade></select><select id=filter aria-label=Status></select><select id=subReview aria-label="Approval filter"><option>All subs</option><option>Approved for Buildertrend</option><option>Needs qualification</option><option>Follow-up due</option><option>Owner-operated preferred</option></select></section>
 <section><span id=total></span><select id=batch aria-label="Update selected"></select><button id=copy>Copy to job</button><button class="red right" id=exporter>↓ Buildertrend CSV</button></section>
 <div style="overflow:auto"><table><thead><tr><th><input type=checkbox id=all aria-label="Select visible"></th><th><button data-key=Company>Company ↕</button></th><th><button data-key=Division>Trade ↕</button></th><th>Contact</th><th><button data-key=status>Outreach ↕</button></th><th><button data-key=date>Last contact ↕</button></th></tr></thead><tbody id=rows></tbody></table></div>
 <div id=empty></div></aside>
 <footer>Click a company to edit. Buildertrend export uses selected rows or all filtered results.</footer></div>
-<div id=leads hidden><h1>Client leads</h1><p>Track client opportunities, project details, contact history, next follow-up, and attached notes as you develop a job.</p><section><button class=red id=newlead>+ Add lead</button><input id=leadsearch type=search placeholder="Search clients and projects" aria-label="Search leads"></section><aside><div style="overflow:auto"><table><thead><tr><th>Client / project</th><th>Last contact</th><th>Next follow-up</th><th>Response</th><th>Summary / notes</th></tr></thead><tbody id=leadrows></tbody></table></div><div id=leadempty></div></aside></div>
-<div id=project hidden><h1>Project scope & schedule</h1><p>Build the project schedule from scoped tasks. Add cost codes and delay variables to identify assumptions and follow-up before dates slip.</p><section><button class=red id=newtask>+ Add scope / task</button><button id=assignSubs>Assign subs to scope</button><button id=exportSchedule>Export schedule CSV</button><span id=projectHint></span></section><aside><div style="overflow:auto"><table><thead><tr><th>Scope / task</th><th>Cost code</th><th>Trade</th><th>Start</th><th>Finish</th><th>Duration</th><th>Predecessor</th><th>Delay variables</th><th>Bid-list subs</th></tr></thead><tbody id=taskrows></tbody></table></div><div id=gantt></div><div id=taskempty></div></aside></div>
-<div id=delays hidden><h1>Delay Variables</h1><p>Reusable potential delay factors by trade and Buildertrend cost code. Assign likely risks to project tasks, then customize the notes for that sub or job.</p><section><button class=red id=newdelay>+ Add delay variable</button><button id=exportCodes>Export cost code CSV</button><button id=importCodes>Import Buildertrend cost codes</button><input hidden type=file id=codeFile accept=".csv"><input id=delaysearch type=search placeholder="Search trade, cost code, or delay" aria-label="Search delay variables"></section><small id=delayHint>Tip: export your cost codes from Buildertrend and import the CSV here. Existing codes are used as the source of truth; CSI MasterFormat division is an optional cross-reference.</small><aside><div style="overflow:auto"><table><thead><tr><th>Trade</th><th>BT cost code</th><th>Code title</th><th>CSI division</th><th>Potential delay</th><th>Typical impact</th><th>Mitigation / default notes</th><th></th></tr></thead><tbody id=delayrows></tbody></table></div><div id=delayempty></div></aside></div>
+<div id=leads hidden><h1>Client leads</h1><p>Track client opportunities, project details, contact history, next follow-up, and attached notes as you develop a job.</p><div id=leadFiles></div><section><button class=red id=newlead>+ Add lead</button><input id=leadsearch type=search placeholder="Search clients and projects" aria-label="Search leads"></section><aside><div style="overflow:auto"><table><thead><tr><th>Client / project</th><th>Last contact</th><th>Next follow-up</th><th>Response</th><th>Summary / notes</th></tr></thead><tbody id=leadrows></tbody></table></div><div id=leadempty></div></aside></div>
+<div id=project><h1>Projects</h1><p>Project scope, schedule, and bid list. Import the project workbook here.</p><div id=projectFiles></div><section><button class=red id=newtask>+ Add scope / task</button><button id=assignSubs>Assign subs to scope</button><button id=exportSchedule>Export schedule CSV</button><span id=projectHint></span></section><aside><div style="overflow:auto"><table><thead><tr><th>Scope / task</th><th>Cost code</th><th>Trade</th><th>Start</th><th>Finish</th><th>Duration</th><th>Predecessor</th><th>Delay variables</th><th>Bid-list subs</th></tr></thead><tbody id=taskrows></tbody></table></div><div id=gantt></div><div id=taskempty></div></aside>
+<details id=delays><summary>Delay variables & Buildertrend cost codes</summary><p>Reusable delay factors by trade and cost code.</p><section><button class=red id=newdelay>+ Add delay variable</button><button id=exportCodes>Export cost code CSV</button><button id=importCodes>Import Buildertrend cost codes</button><input hidden type=file id=codeFile accept=".csv"><input id=delaysearch type=search placeholder="Search trade, cost code, or delay" aria-label="Search delay variables"></section><small id=delayHint>Import Buildertrend cost codes from CSV. Existing codes are the source of truth; CSI division is an optional cross-reference.</small><aside><div style="overflow:auto"><table><thead><tr><th>Trade</th><th>BT cost code</th><th>Code title</th><th>CSI division</th><th>Potential delay</th><th>Typical impact</th><th>Mitigation / default notes</th><th></th></tr></thead><tbody id=delayrows></tbody></table></div><div id=delayempty></div></aside></details></div>
 <input hidden type=file id=file accept=".csv"><input hidden type=file id=json accept=".json">
 <dialog id=modal><form id=form><h2 id=heading></h2><div id=fields></div><nav><button type=button id=cancel>Cancel</button><button type=button id=remove>Remove from job</button><button class="right red">Save</button></nav></form></dialog></main>
 <script>
 const $=id=>document.getElementById(id), cols='Company,Division,Address,City,State,Zip,Contact,Email,Phone,Cell,Payments Email,Payments Phone,Fax,Notes,Suburb'.split(','), states=['Unknown','Not contacted','Contacted','Replied','Bid received','Declined'],key='db-outreach-v1'
-let jobs=JSON.parse('[{"name":"First job","subs":[]}]'), j=0,visible=[],picked=new Set(),sort='Company',dir=1,view='subs'
+let jobs=JSON.parse('[{"name":"First job","subs":[]}]'), j=0,visible=[],picked=new Set(),sort='Company',dir=1,view='project'
 const current=()=>jobs[j].subs,esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join(''),today=()=>new Date().toLocaleDateString('sv-SE'),norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
 function save(){draw();persist()}
 function reset(){picked.clear();$('job').innerHTML=options(jobs.map(x=>x.name),jobs[j].name);$('search').value='';$('filter').selectedIndex=0;$('trade').innerHTML='';draw()}
@@ -68,11 +68,11 @@ $('total').textContent=visible.length+' shown · '+picked.size+' selected'
 $('copy').disabled=$('batch').disabled=!picked.size;$('exporter').disabled=!visible.length
 }
 $('search').oninput=$('trade').onchange=$('filter').onchange=$('subReview').onchange=draw
-$('job').onchange=e=>{j=e.target.selectedIndex;reset();showBooks();if(view!=='subs')activate(view)}
+$('job').onchange=e=>{j=e.target.selectedIndex;reset();activate(view)}
 $('newjob').onclick=()=>{let name=prompt('Job name')?.trim();if(!name)return;if(jobs.some(x=>norm(x.name)===norm(name)))return alert('Job already exists');j=jobs.push({name,subs:[]})-1;reset();showBooks();save()}
 document.onclick=e=>{let d=e.target.closest('button')?.dataset;if(d?.filter){$('filter').value=d.filter;draw()}if(d?.key){dir=sort===d.key?-dir:1;sort=d.key;draw()}if(d?.edit!=null)edit(visible[d.edit])}
-function activate(v){view=v;for(const [k,id]of Object.entries({subs:'outreach',leads:'leads',project:'project',delays:'delays'}))$(id).hidden=v!==k;for(const [k,id]of Object.entries({subs:'subtab',leads:'leadtab',project:'projecttab',delays:'delaytab'}))$(id).classList.toggle('active',v===k);if(v==='leads')drawLeads();if(v==='project')drawTasks();if(v==='delays')drawDelays()}
-for(const [v,id]of Object.entries({subs:'subtab',leads:'leadtab',project:'projecttab',delays:'delaytab'}))$(id).onclick=()=>activate(v)
+function activate(v){view=v;for(const [k,id]of Object.entries({subs:'outreach',leads:'leads',project:'project'}))$(id).hidden=v!==k;for(const [k,id]of Object.entries({subs:'subtab',leads:'leadtab',project:'projecttab'}))$(id).classList.toggle('active',v===k);let host={subs:'subFiles',leads:'leadFiles',project:'projectFiles'}[v];$('links').hidden=v!=='subs';$(host).append($('books'));$('books').hidden=false;$('bookHeading').textContent={subs:'Sub workbooks',leads:'Lead workbooks',project:'Project workbooks'}[v];$('excelMore').textContent='+ Upload '+({subs:'sub',leads:'lead',project:'project'}[v])+' Excel workbook';showBooks();if(v==='leads')drawLeads();if(v==='project'){drawTasks();drawDelays()}}
+for(const [v,id]of Object.entries({project:'projecttab',subs:'subtab',leads:'leadtab'}))$(id).onclick=()=>activate(v)
 const arr=k=>jobs[j][k]||(jobs[j][k]=[]), leads=()=>arr('leads'),tasks=()=>arr('tasks'),delayLibrary=()=>jobs[j].delayVariables||(jobs[j].delayVariables=[])
 const field=(o,k,label,type='text',opts=[])=>'<label>'+label+(opts.length?'<select name="'+k+'">'+options(opts,o?.[k]||opts[0])+'</select>':'<input name="'+k+'" type="'+type+'" value="'+esc(o?.[k])+'">')+'</label>'
 function objectDialog(title,fields,o,onSave,onDelete){$('heading').textContent=title;$('fields').innerHTML=fields;$('remove').hidden=!o;$('remove').onclick=()=>{if(confirm('Remove this record?')){onDelete();$('modal').close();persist()}};$('form').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));onSave(v);$('modal').close();persist()};$('modal').showModal()}
@@ -129,10 +129,9 @@ $('file').onchange=async e=>{try{let list=read(await e.target.files[0].text());i
 // One atomic snapshot includes every job and its original Excel files.
 const sessionID=crypto.randomUUID().slice(0,8)
 let db,folder,revision=0,dirty=true,queue=Promise.resolve(),timer
-const books=()=>jobs[j].books||=[],stamp=()=>new Date().toISOString().replace(/[:.]/g,'-')
+const bookKey=()=>({subs:'subWorkbooks',leads:'leadWorkbooks',project:'books'}[view]||'books'),books=()=>jobs[j][bookKey()]||(jobs[j][bookKey()]=[]),stamp=()=>new Date().toISOString().replace(/[:.]/g,'-')
 let backupLabel='Backup requested'
-function status(){ $('notice').textContent=(db?'':'Browser storage unavailable · ')+(dirty?'Backup recommended':backupLabel)+' · '+jobs.length+' jobs · '+jobs.reduce((n,x)=>n+x.subs.length,0)+' subs · '+jobs.reduce((n,x)=>n+(x.books||[]).length,0)+' workbooks'
-$('booktab').textContent='Workbooks ('+books().length+')'}
+function status(){ $('notice').textContent=(db?'':'Browser storage unavailable · ')+(dirty?'Backup recommended':backupLabel)+' · '+jobs.length+' jobs · '+jobs.reduce((n,x)=>n+x.subs.length,0)+' subs · '+jobs.reduce((n,x)=>n+(x.books||[]).length+(x.subWorkbooks||[]).length+(x.leadWorkbooks||[]).length,0)+' workbooks'}
 function transaction(write){
 return new Promise((ok,fail)=>{let tx=db.transaction('data',write?'readwrite':'readonly'),store=tx.objectStore('data'),r=write?store.put(write,'jobs'):store.get('jobs');tx.oncomplete=()=>ok(r.result);tx.onabort=()=>fail(tx.error)})}
 function pack(){return JSON.stringify({format:'DixonBuildz-2',created:new Date().toISOString(),jobs})}
@@ -162,18 +161,15 @@ $('backup').onclick=manual
 $('restore').onclick=()=>$('json').click()
 function unpack(s){
 let raw=JSON.parse(s),a=Array.isArray(raw)?raw:raw?.format==='DixonBuildz-2'?raw.jobs:null
-if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.entries(r).every(([k,v])=>k==='attachments'?Array.isArray(v)&&v.every(a=>typeof a.name==='string'&&typeof a.bytes==='string'&&a.bytes.length>0&&atob(a.bytes).length>0):typeof v==='string'))&&(!('books'in x)||Array.isArray(x.books)&&x.books.every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
+if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.entries(r).every(([k,v])=>k==='attachments'?Array.isArray(v)&&v.every(a=>typeof a.name==='string'&&typeof a.bytes==='string'&&a.bytes.length>0&&atob(a.bytes).length>0):typeof v==='string'))&&['books','subWorkbooks','leadWorkbooks'].every(k=>!(k in x)||Array.isArray(x[k])&&x[k].every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
 return a}
 $('json').onchange=e=>restoreFile(e.target.files[0])
 async function restoreFile(file){try{
 let a=unpack(await file.text())
-if(!confirm('Replace all current jobs with '+a.length+' jobs, '+a.reduce((n,x)=>n+x.subs.length,0)+' subs and '+a.reduce((n,x)=>n+(x.books||[]).length,0)+' workbooks? A safety copy of current data will download first.'))return
-manual();stopFolder();pauseCloud();jobs=a;j=0;reset();showBooks();save()
+if(!confirm('Replace all current jobs with '+a.length+' jobs, '+a.reduce((n,x)=>n+x.subs.length,0)+' subs and '+a.reduce((n,x)=>n+(x.books||[]).length+(x.subWorkbooks||[]).length+(x.leadWorkbooks||[]).length,0)+' workbooks? A safety copy of current data will download first.'))return
+manual();stopFolder();pauseCloud();jobs=a;j=0;reset();activate(view);save()
 }catch{alert('Could not restore this file. Choose a Dixon Buildz JSON backup.')}finally{$('json').value=''}}
 $('rename').onclick=()=>{let name=prompt('Job name',jobs[j].name)?.trim();if(!name)return;if(jobs.some((x,i)=>i!==j&&norm(x.name)===norm(name)))return alert('Job already exists');jobs[j].name=name;reset();save()}
-function switchTab(on){$('books').hidden=!on;if(on){for(const id of ['outreach','leads','project','delays'])$(id).hidden=true;for(const id of ['subtab','leadtab','projecttab','delaytab'])$(id).classList.remove('active');$('booktab').classList.add('active');showBooks()}else{activate('subs');$('booktab').classList.remove('active')}}
-$('booktab').onclick=()=>switchTab(true);$('subtab').onclick=()=>switchTab(false)
-$('excel').onclick=()=>$('upload').click()
 $('excelMore').onclick=()=>$('upload').click()
 let loader
 function reader(){
@@ -185,19 +181,18 @@ $('upload').onchange=async e=>{
 let files=[...e.target.files];e.target.value='';await importBooks(files)}
 async function importBooks(files){let target=books()
 if(!files.length)return
-const tabular=/\.(xlsx|xls|xlsm|xlsb|csv|tsv|txt)$/i,supported=/\.(xlsx|xls|xlsm|xlsb|csv|tsv|txt|pdf|doc|docx|jpg|jpeg|png|eml|msg)$/i
+const supported=/\.(xlsx|xls|xlsm|xlsb)$/i
 $('books').hidden=false;$('bookMsg').textContent='Importing '+files.length+' file'+(files.length===1?'':'s')+'…';document.querySelector('main').inert=true
 try{await reader()
 for(let file of files){try{
 if(!supported.test(file.name)||file.size>32*1024*1024)throw Error()
 let bytes=await bytesOf(file)
 if(target.some(b=>b.bytes===bytes&&b.name===file.name)){alert(file.name+' is already attached to this job.');continue}
-let kind=tabular.test(file.name)?(/\.(csv|tsv|txt)$/i.test(file.name)?'table':'workbook'):'attachment',sheets=[]
-if(kind!=='attachment')sheets=workbook(bytes).SheetNames
-target.unshift({name:file.name,bytes,added:new Date().toISOString(),kind,sheets});persist()
-}catch{alert('Could not import '+file.name+'. Use an unencrypted spreadsheet or supported attachment under 32 MB.')}}
+let sheets=workbook(bytes).SheetNames
+target.unshift({name:file.name,bytes,added:new Date().toISOString(),kind:'workbook',sheets});persist()
+}catch{alert('Could not import '+file.name+'. Use an unencrypted Excel workbook under 32 MB.')}}
 msg('Imported '+files.length+' selected file'+(files.length===1?'':'s')+'. Choose a file to preview it.')}
-catch(err){alert(err.message)}finally{document.querySelector('main').inert=false;switchTab(true)}}
+catch(err){alert(err.message)}finally{document.querySelector('main').inert=false;showBooks()}}
 let wb,token=0,grid=[],headers=[],filtered=[],selected=new Set(),page=0,order=-1,direction=1
 const currentBook=()=>books()[$('book').selectedIndex],msg=s=>$('bookMsg').textContent=s
 function showBooks(){
@@ -215,7 +210,7 @@ catch{if(t===token)msg('Preview unavailable. Check your connection or download t
 $('book').onchange=openBook
 $('original').onclick=()=>{let b=currentBook();download(b.name,Uint8Array.from(atob(b.bytes),c=>c.charCodeAt(0)),/\.csv$/i.test(b.name)?'text/csv':/\.(tsv|txt)$/i.test(b.name)?'text/tab-separated-values':'application/octet-stream')}
 $('moveBook').onclick=()=>{let n=Number(prompt('Destination job number\n'+jobs.map((x,i)=>(i+1)+' · '+x.name).join('\n')))-1;if(!jobs[n]||n===j)return
-let dest=jobs[n].books||=[];if(dest.some(x=>x.bytes===currentBook().bytes))return alert('Already in that job')
+let dest=jobs[n][bookKey()]||(jobs[n][bookKey()]=[]);if(dest.some(x=>x.bytes===currentBook().bytes))return alert('Already in that job')
 dest.push(books().splice($('book').selectedIndex,1)[0]);showBooks();persist()}
 $('delBook').onclick=()=>{if(confirm('Remove '+currentBook().name+' from this job? Imported contacts will remain.')){books().splice($('book').selectedIndex,1);showBooks();persist()}}
 const aliases={Company:['company','subcontractor','company name','vendor','vendor name','business name','contractor'],Division:['trade','primary trade','trade package','trade scopes','category'],Contact:['primary contact','contact name','name'],Email:['email address','email / bid contact','to','e-mail'],Phone:['phone number','office phone'],Cell:['mobile','cell phone'],status:['outreach status','status'],date:['last contact','last contact date'],log:['contact or scope notes','notes / follow-up','bid notes','job notes']}
@@ -264,7 +259,7 @@ let r=Object.fromEntries(pairs.map(([k,c])=>[k,grid[i][c]||'']))
 let s=states.find(x=>norm(x)===norm(r.status));if(!s&&r.status)r.log+=' '+r.status;r.status=s||'Unknown'
 return r}).filter(r=>r.Company)}
 $('promote').onclick=()=>{let list=mapped();if(!list.length)return alert('Map a column with company names first.')
-if(confirm('Add '+list.length+' rows with company names to '+jobs[j].name+'? '+((selected.size||filtered.length)-list.length)+' rows without names will be skipped.')){insert(current(),list);reset();switchTab(false)}}
+if(confirm('Add '+list.length+' rows with company names to '+jobs[j].name+'? '+((selected.size||filtered.length)-list.length)+' rows without names will be skipped.')){insert(current(),list);reset();activate('subs')}}
 async function boot(){
 document.querySelector('main').inert=true
 try{db=await new Promise((ok,fail)=>{let req=indexedDB.open('DixonBuildzTracker',1);req.onupgradeneeded=()=>req.result.createObjectStore('data');req.onsuccess=()=>ok(req.result);req.onerror=fail})
@@ -272,7 +267,7 @@ let old=await transaction()
 if(old)jobs=old
 else if(localStorage.getItem(key)){jobs=unpack(localStorage.getItem(key));await transaction(jobs)}
 }catch{db=null;try{if(localStorage.getItem(key))jobs=unpack(localStorage.getItem(key))}catch{}}
-reset();status();stopFolder();document.querySelector('main').inert=false}
+reset();activate(view);drawDelays();status();stopFolder();document.querySelector('main').inert=false}
 // Microsoft identity platform SPA. Tokens stay in memory and are never part of pack().
 const redirect='https://powerpug404.github.io/dixon-buildz-outreach/'
 const authority='https://login.microsoftonline.com/consumers/oauth2/v2.0/'
@@ -326,7 +321,7 @@ return res.json()}
 async function listOnline(){
 let c=cloud,all=[],path='items/'+encodeURIComponent(c.root)+'/children'
 while(path){let page=await graph(c,path);all.push(...page.value);path=page['@odata.nextLink']}
-filesOnline=all.filter(f=>f.file&&/\.(json|xlsx|xls|xlsm|xlsb|csv|tsv|txt|pdf|doc|docx|jpg|jpeg|png|eml|msg)$/i.test(f.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime))
+filesOnline=all.filter(f=>f.file&&/\.(json|xlsx|xls|xlsm|xlsb)$/i.test(f.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime))
 $('cloudFiles').innerHTML=options(filesOnline.length?filesOnline.map(f=>f.name+' · '+new Date(f.lastModifiedDateTime).toLocaleString()):['No backups or workbooks yet'])
 $('cloudGet').disabled=!filesOnline.length}
 async function connectCloud(){
@@ -371,7 +366,7 @@ if(!res.ok)throw Error('Download failed. Refresh files and try again.')
 let file=new File([await res.blob()],item.name)
 if(c!==cloud||jobs[j]!==job)return
 if(isBackup){pauseCloud();await restoreFile(file);cloudNote('Restore dialog closed. Automatic uploads are paused.')}
-else if(confirm('Import '+item.name+' into '+job.name+'?'))await importBooks([file])}
+else if(confirm('Import '+item.name+' into '+job.name+' · '+({subs:'Subs',leads:'Leads',project:'Projects'}[view])+'?'))await importBooks([file])}
 $('connect').onclick=()=>login().catch(cloudError)
 $('cloudSave').onclick=()=>uploadOnline()
 $('cloudAuto').onclick=()=>{if(automatic){pauseCloud();return cloudNote('Automatic backups paused.')}
