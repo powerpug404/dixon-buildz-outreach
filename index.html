@@ -10,7 +10,7 @@
 <small id=autoStatus></small><small>Folder backups update after changes while this tab stays open. Browser data can be cleared. Keep a recent JSON backup outside your browser. It contains private contacts, notes and original Excel files. Store it securely.</small></div>
 <aside style="padding:15px;margin-bottom:14px">
 <nav><strong>OneDrive</strong><span id=cloudState role=status>Disconnected</span><button class=right id=connect>Sign in with Microsoft</button><a href="https://onedrive.live.com/" target="_blank" rel="noopener noreferrer">Open OneDrive ↗</a></nav>
-<small id=cloudMsg role=status>Manual backup works now. Download a full backup above, then upload the JSON file to OneDrive.</small>
+<small id=cloudMsg role=status>Sign in with Microsoft to back up or restore from your dedicated OneDrive folder.</small>
 <div id=online hidden>
 <section><button id=cloudSave class=red>Back up all jobs now</button><button id=cloudAuto>Enable automatic backups</button><button id=cloudList>Refresh files</button><a id=cloudLink target="_blank" rel="noopener noreferrer">Open app folder ↗</a></section>
 <small>Backups include all jobs, notes, contacts and original workbooks. Automatic backups update one file per day per session after changes. Restore explicitly on another device. Concurrent edits do not merge.</small>
@@ -251,6 +251,8 @@ const authority='https://login.microsoftonline.com/consumers/oauth2/v2.0/'
 const graphBase='https://graph.microsoft.com/v1.0/me/drive/'
 const scope='https://graph.microsoft.com/Files.ReadWrite.AppFolder offline_access'
 const clientKey='dixon-cloud-client',pendingKey='dixon-pkce'
+const defaultClientID='1b5bc867-4044-41b6-b3a3-ae62dc81eee8'
+const configuredID=()=>localStorage.getItem(clientKey)||defaultClientID
 const validID=s=>/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(s)
 let cloud=null,automatic=false,cloudTimer,cloudQueue=Promise.resolve(),filesOnline=[]
 const cloudNote=s=>$('cloudMsg').textContent=s
@@ -267,7 +269,7 @@ localStorage.setItem(clientKey,id);$('cloudSetup').open=false;cloudNote('Applica
 function url64(data){return btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
 async function login(){
 if(cloud)return disconnect()
-let id=localStorage.getItem(clientKey)
+let id=configuredID()
 if(!validID(id)){$('cloudSetup').open=true;return cloudNote('Microsoft app registration required. You can still upload downloaded backups using Open OneDrive.')}
 if(!db||folder)return cloudNote('Save a local backup and stop any folder backup before signing in. Sign-in reloads the page and needs browser storage.')
 let verifier=url64(crypto.getRandomValues(new Uint8Array(48))),state=crypto.randomUUID()
@@ -300,7 +302,7 @@ filesOnline=all.filter(f=>f.file&&/\.(json|xls[xmb]?)$/i.test(f.name)).sort((a,b
 $('cloudFiles').innerHTML=options(filesOnline.length?filesOnline.map(f=>f.name+' · '+new Date(f.lastModifiedDateTime).toLocaleString()):['No backups or workbooks yet'])
 $('cloudGet').disabled=!filesOnline.length}
 async function connectCloud(){
-let id=localStorage.getItem(clientKey)||'';$('clientID').value=id
+let id=configuredID();$('clientID').value=id
 let args=new URLSearchParams(location.hash.slice(1))
 if(!args.has('code')&&!args.has('error')){if(!validID(id))cloudNote('Direct connection needs a Microsoft app registration. For manual backup, download the JSON file above and upload it using Open OneDrive.');return}
 history.replaceState(null,'',location.pathname)
@@ -330,8 +332,10 @@ function scheduleCloud(){if(automatic){clearTimeout(cloudTimer);cloudNote('Chang
 async function getOnline(){
 let c=cloud,item=filesOnline[$('cloudFiles').selectedIndex],isBackup=/\.json$/i.test(item.name),job=jobs[j]
 if(!isBackup&&item.size>32*1024*1024)throw Error('Workbook exceeds 32 MB.')
-let info=await graph(c,'items/'+encodeURIComponent(item.id)+'?$select=id,@microsoft.graph.downloadUrl')
+let itemPath='items/'+encodeURIComponent(item.id),info=await graph(c,itemPath)
 let url=info['@microsoft.graph.downloadUrl']
+if(!url){info=await graph(c,itemPath+'?select=id,@microsoft.graph.downloadUrl');url=info['@microsoft.graph.downloadUrl']}
+if(!url){let page=await graph(c,'items/'+encodeURIComponent(c.root)+'/children');url=page.value.find(f=>f.id===item.id)?.['@microsoft.graph.downloadUrl']}
 if(!url?.startsWith('https://'))throw Error('No workbook or backup download available.')
 let res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
 if(!res.ok)throw Error('Download failed. Refresh files and try again.')
