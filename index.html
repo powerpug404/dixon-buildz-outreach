@@ -1,22 +1,36 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dixon Buildz | Subcontractors</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#20242a;font:14px system-ui}header,nav,section,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:19px 5%;background:#202327;color:white;border-top:4px solid #c93232}header strong{font-size:19px;letter-spacing:1px}header span{color:#ccc}main{width:90%;max-width:1360px;margin:36px auto}h1{letter-spacing:-1px;margin:7px 0 16px}button,select,input,textarea{background:white;font:inherit;color:inherit;border:1px solid #d7dbe0;border-radius:7px;padding:10px;max-width:100%}button,select{cursor:pointer;font-weight:550}button:hover{border-color:#af2929}.red{background:#bc3030;color:white;border-color:transparent}.right{margin-left:auto}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:20px 0}article button{text-align:left;color:#606876;padding:15px}b{display:block;font-size:27px;color:#222831}.active{box-shadow:inset 0 -3px #bc3030;border-color:#bc3030}aside{background:white;border-radius:12px;border:1px solid #ddd;overflow:hidden}section,footer{padding:15px}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:13px 10px;border-top:1px solid #eee}th{background:#f7f8fa;white-space:nowrap}th button,td button{border:none;padding:0;text-align:left;background:transparent}td select{border:none;font-size:13px;padding:7px}small,footer{color:#626d7a}small{display:block;margin-top:5px}dialog{border:0;border-radius:12px;width:480px;max-width:95%}dialog::backdrop{background:#16212b77}label{display:block;margin:10px 0}label input,textarea{display:block;width:100%}#search{flex:1;min-width:160px}#job{font-size:16px}a{color:#375a75}#empty{text-align:center;padding:32px}input[type=checkbox]{accent-color:#bc3030;width:16px;height:16px}
+
+[hidden]{display:none!important}#books,#vault{margin:16px 0;padding:18px}#vault{background:#fffaf1;border:1px solid #ead9bd;border-radius:10px}#vault section,#books section{padding:8px 0}#books h2{margin:0}#preview{overflow:auto;max-height:390px;border:1px solid #ddd;border-radius:8px}#preview td{max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:85px}#preview th{position:sticky;top:0;z-index:1}#preview th button{max-width:260px;overflow:hidden;text-overflow:ellipsis}#mapping{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}#mapping select{width:100%}#books select{max-width:260px}#notice{font-weight:600}#bookTitle{flex:1}#headerRow{width:80px}summary{cursor:pointer;font-weight:650;padding:9px 0}#books label{margin:2px 0}#books label input{display:inline;width:auto}#books section+section{border-top:1px solid #eee}#tabs{margin:18px 0}#vault small{color:#635134}
 </style>
 <header><svg width="42" height="27" viewBox="0 0 42 27"><path d="M1 21L21 4L41 21M10 26L21 16L32 26" stroke="#ed4949" stroke-width="4" fill="none"/></svg><strong>DIXON BUILDZ</strong><span> / &nbsp; Estimating</span></header>
 <main><nav><select id=job aria-label=Job></select><button id=newjob>+ New job</button><button class=right id=importer>Import CSV</button><button class=red id=add>+ Add sub</button></nav>
-<h1>Subcontractor outreach</h1><article id=counts></article>
+<div id=vault><nav><span id=notice>Checking backups…</span><button id=backup class=right>Download full backup</button><button id=auto>OneDrive / local folder</button><button id=restore>Restore backup</button></nav>
+<small id=autoStatus></small><small>Folder backups update after changes while this tab stays open. Browser data can be cleared. Keep a recent JSON backup outside your browser. It contains private contacts, notes and original Excel files. Store it securely.</small></div>
+<nav id=tabs><button id=subtab class=active>Outreach</button><button id=booktab>Workbooks</button><button id=excel class=right>Import Excel</button><button id=rename>Rename job</button></nav>
+<input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb">
+<aside hidden id=books><section><h2>Job workbooks</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button></section>
+<section id=library><select id=book aria-label=Workbook></select><select id=sheet aria-label=Worksheet></select><label>Header row <input type=number min=1 id=headerRow value=1></label></section>
+<div id=bookMsg role=status></div>
+<div id=viewer hidden>
+<section><input id=findRows type=search placeholder="Search sheet" aria-label="Search sheet"><select id=column aria-label="Filter column"></select><select id=value aria-label="Filter value"></select><button id=sheetCSV>Export filtered CSV</button></section>
+<div id=preview></div><section><span id=rowCount></span><button id=prev class=right>Previous</button><button id=next>Next</button></section>
+<details id=links><summary>Add rows to this job’s subcontractors</summary><small>Match columns below. Selected rows take priority over filtered rows. Existing company and trade pairs are skipped. Unrecognized statuses become Unknown.</small><div id=mapping></div><button class=red id=promote>Add to outreach</button></details>
+</div></aside>
+<div id=outreach><h1>Subcontractor outreach</h1><article id=counts></article>
 <aside><section><input type=search id=search placeholder="Search companies, contacts or notes" aria-label=Search><select id=trade aria-label=Trade></select><select id=filter aria-label=Status></select></section>
 <section><span id=total></span><select id=batch aria-label="Update selected"></select><button id=copy>Copy to job</button><button class="red right" id=exporter>↓ Buildertrend CSV</button></section>
 <div style="overflow:auto"><table><thead><tr><th><input type=checkbox id=all aria-label="Select visible"></th><th><button data-key=Company>Company ↕</button></th><th><button data-key=Division>Trade ↕</button></th><th>Contact</th><th><button data-key=status>Outreach ↕</button></th><th><button data-key=date>Last contact ↕</button></th></tr></thead><tbody id=rows></tbody></table></div>
 <div id=empty></div></aside>
-<footer>Saved in this browser only · Click a company to edit. Export uses selected rows or all filtered results.<button id=backup class=right>Back up all jobs</button><button id=restore>Restore backup</button></footer>
+<footer>Click a company to edit. Buildertrend export uses selected rows or all filtered results.</footer></div>
 <input hidden type=file id=file accept=".csv"><input hidden type=file id=json accept=".json">
 <dialog id=modal><form id=form><h2 id=heading></h2><div id=fields></div><nav><button type=button id=cancel>Cancel</button><button type=button id=remove>Remove from job</button><button class="right red">Save</button></nav></form></dialog></main>
 <script>
 const $=id=>document.getElementById(id), cols='Company,Division,Address,City,State,Zip,Contact,Email,Phone,Cell,Payments Email,Payments Phone,Fax,Notes,Suburb'.split(','), states=['Unknown','Not contacted','Contacted','Replied','Bid received','Declined'],key='db-outreach-v1'
-let jobs=JSON.parse(localStorage.getItem(key)||'[{"name":"First job","subs":[]}]'), j=0,visible=[],picked=new Set(),sort='Company',dir=1
+let jobs=JSON.parse('[{"name":"First job","subs":[]}]'), j=0,visible=[],picked=new Set(),sort='Company',dir=1
 const current=()=>jobs[j].subs,esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join(''),today=()=>new Date().toLocaleDateString('sv-SE'),norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
-function save(){try{localStorage.setItem(key,JSON.stringify(jobs))}catch{alert('Storage unavailable. Back up your jobs before closing.')}draw()}
+function save(){draw();persist()}
 function reset(){picked.clear();$('job').innerHTML=options(jobs.map(x=>x.name),jobs[j].name);$('search').value='';$('filter').selectedIndex=0;$('trade').innerHTML='';draw()}
 $('filter').innerHTML=options(['All statuses','Reached out',...states])
 $('batch').innerHTML=options(['Mark selected…',...states])
@@ -35,8 +49,8 @@ $('total').textContent=visible.length+' shown · '+picked.size+' selected'
 $('copy').disabled=$('batch').disabled=!picked.size;$('exporter').disabled=!visible.length
 }
 $('search').oninput=$('trade').onchange=$('filter').onchange=draw
-$('job').onchange=e=>{j=e.target.selectedIndex;reset()}
-$('newjob').onclick=()=>{let name=prompt('Job name')?.trim();if(!name)return;if(jobs.some(x=>norm(x.name)===norm(name)))return alert('Job already exists');j=jobs.push({name,subs:[]})-1;reset();save()}
+$('job').onchange=e=>{j=e.target.selectedIndex;reset();showBooks()}
+$('newjob').onclick=()=>{let name=prompt('Job name')?.trim();if(!name)return;if(jobs.some(x=>norm(x.name)===norm(name)))return alert('Job already exists');j=jobs.push({name,subs:[]})-1;reset();showBooks();save()}
 document.onclick=e=>{let d=e.target.closest('button')?.dataset;if(d?.filter){$('filter').value=d.filter;draw()}if(d?.key){dir=sort===d.key?-dir:1;sort=d.key;draw()}if(d?.edit!=null)edit(visible[d.edit])}
 $('all').onchange=e=>{picked=new Set(e.target.checked?visible:[]);draw()}
 function mark(r,s){r.status=s;r.date=states.indexOf(s)>=2?today():''}
@@ -75,8 +89,145 @@ function csv(list){return [cols.join(','),...list.map(r=>cols.map(k=>{let v=Stri
 $('exporter').onclick=()=>download(jobs[j].name+' - Buildertrend.csv','\uFEFF'+csv(picked.size?[...picked]:visible),'text/csv;charset=utf-8')
 $('importer').onclick=()=>$('file').click()
 $('file').onchange=async e=>{try{let list=read(await e.target.files[0].text());if(confirm('Import '+list.length+' rows into '+jobs[j].name+'? Existing company and trade pairs will be skipped. Blank statuses become Unknown.'))insert(current(),list)}catch(err){alert(err.message)}finally{e.target.value=''}}
-$('backup').onclick=()=>download('Dixon Buildz '+today()+'.json',JSON.stringify(jobs),'application/json')
+// One atomic snapshot includes every job and its original Excel files.
+const sessionID=crypto.randomUUID().slice(0,8)
+let db,folder,revision=0,dirty=true,queue=Promise.resolve(),timer
+const books=()=>jobs[j].books||=[],stamp=()=>new Date().toISOString().replace(/[:.]/g,'-')
+let backupLabel='Backup requested'
+function status(){ $('notice').textContent=(db?'':'Browser storage unavailable · ')+(dirty?'Backup recommended':backupLabel)+' · '+jobs.length+' jobs · '+jobs.reduce((n,x)=>n+x.subs.length,0)+' subs · '+jobs.reduce((n,x)=>n+(x.books||[]).length,0)+' workbooks'
+$('booktab').textContent='Workbooks ('+books().length+')'}
+function transaction(write){
+return new Promise((ok,fail)=>{let tx=db.transaction('data',write?'readwrite':'readonly'),store=tx.objectStore('data'),r=write?store.put(write,'jobs'):store.get('jobs');tx.oncomplete=()=>ok(r.result);tx.onabort=()=>fail(tx.error)})}
+function pack(){return JSON.stringify({format:'DixonBuildz-2',created:new Date().toISOString(),jobs})}
+function persist(){
+revision++;dirty=true;status()
+if(db)transaction(jobs).catch(()=>{db=null;status();alert('Browser save failed. Download a backup now.')})
+if(folder){clearTimeout(timer);$('autoStatus').textContent='Folder backup pending. Keep this tab open.';timer=setTimeout(writeFolder,1200)}
+}
+function writeFolder(){
+let target=folder,ver=revision
+if(!target)return
+queue=queue.catch(()=>{}).then(async()=>{
+if(folder!==target||ver!==revision)return
+try{
+let f=await target.getFileHandle('DixonBuildz-'+today()+'-'+sessionID+'.json',{create:true}),stream=await f.createWritable()
+await stream.write(pack());await stream.close()
+if(folder===target&&ver===revision){dirty=false;backupLabel='Folder backup saved';status();$('autoStatus').textContent='Saved to '+target.name+' at '+new Date().toLocaleTimeString()+'. One daily file per session, updated after changes while this tab is open.'}
+}catch{stopFolder();$('autoStatus').textContent='Folder backup failed. Download a backup now.'}
+})
+}
+function stopFolder(){folder=null;clearTimeout(timer);$('auto').textContent='OneDrive / local folder';$('autoStatus').textContent='Folder backup is off. Choose a synced OneDrive folder each session, or download and save a backup manually.'}
+$('auto').hidden=!window.showDirectoryPicker
+$('auto').onclick=async()=>{if(folder)return stopFolder()
+try{folder=await window.showDirectoryPicker({mode:'readwrite'});$('auto').textContent='Stop folder backup';writeFolder()}catch(e){if(e.name!=='AbortError')alert('Folder access unavailable. Use Download full backup.')}}
+function manual(){download('DixonBuildz-'+stamp()+'.json',pack(),'application/json');dirty=false;backupLabel='Download requested';status();$('autoStatus').textContent='Check Downloads for the JSON file. '+(folder?'Folder backup remains on.':'Keep a copy in a safe folder.')}
+$('backup').onclick=manual
 $('restore').onclick=()=>$('json').click()
-$('json').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.values(r).every(v=>typeof v==='string'))))throw Error();if(confirm('Replace ALL local jobs with this backup?')){jobs=a;j=0;reset();save()}}catch{alert('Invalid backup')}finally{e.target.value=''}}
-reset()
+function unpack(s){
+let raw=JSON.parse(s),a=Array.isArray(raw)?raw:raw?.format==='DixonBuildz-2'?raw.jobs:null
+if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.values(r).every(v=>typeof v==='string'))&&(!('books'in x)||Array.isArray(x.books)&&x.books.every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
+return a}
+$('json').onchange=async e=>{try{
+let a=unpack(await e.target.files[0].text())
+if(!confirm('Replace all current jobs with '+a.length+' jobs, '+a.reduce((n,x)=>n+x.subs.length,0)+' subs and '+a.reduce((n,x)=>n+(x.books||[]).length,0)+' workbooks? A safety copy of current data will download first.'))return
+manual();stopFolder();jobs=a;j=0;reset();showBooks();save()
+}catch{alert('Could not restore this file. Choose a Dixon Buildz JSON backup.')}finally{e.target.value=''}}
+$('rename').onclick=()=>{let name=prompt('Job name',jobs[j].name)?.trim();if(!name)return;if(jobs.some((x,i)=>i!==j&&norm(x.name)===norm(name)))return alert('Job already exists');jobs[j].name=name;reset();save()}
+function switchTab(on){$('books').hidden=!on;$('outreach').hidden=on;$('booktab').classList.toggle('active',on);$('subtab').classList.toggle('active',!on);if(on)showBooks()}
+$('booktab').onclick=()=>switchTab(true);$('subtab').onclick=()=>switchTab(false)
+$('excel').onclick=()=>$('upload').click()
+let loader
+function reader(){
+if(window.XLSX)return Promise.resolve()
+return loader||=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=resolve;s.onerror=()=>{loader=null;reject(Error('Excel reader unavailable. Check your internet connection.'))};document.head.append(s)})}
+function workbook(bytes){let w=XLSX.read(bytes,{type:'base64',cellHTML:false,bookVBA:false});if(!w.SheetNames.length)throw Error();return w}
+function bytesOf(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
+$('upload').onchange=async e=>{
+let target=books(),files=[...e.target.files];e.target.value=''
+if(!files.length)return
+$('books').hidden=false;$('bookMsg').textContent='Reading Excel…';document.querySelector('main').inert=true
+try{await reader()
+for(let file of files){try{
+if(!/\.xls[xmb]?$/i.test(file.name)||file.size>32*1024*1024)throw Error()
+let bytes=await bytesOf(file)
+if(target.some(b=>b.bytes===bytes)){alert(file.name+' already saved for this job.');continue}
+workbook(bytes);target.unshift({name:file.name,bytes,added:new Date().toISOString()});persist()
+}catch{alert('Could not read '+file.name+'. Use an unencrypted Excel file up to 32 MB.')}}}
+catch(err){alert(err.message)}finally{document.querySelector('main').inert=false;switchTab(true)}}
+let wb,token=0,grid=[],headers=[],filtered=[],selected=new Set(),page=0,order=-1,direction=1
+const currentBook=()=>books()[$('book').selectedIndex],msg=s=>$('bookMsg').textContent=s
+function showBooks(){
+status();token++;$('viewer').hidden=true
+let blank=!books().length
+for(let id of ['original','moveBook','delBook','library'])$(id).hidden=blank
+$('book').innerHTML=options(books().map((b,i)=>(i+1)+' · '+b.name))
+msg(blank?'Import Excel to view sheets, organize rows and add subcontractors.':'')
+if(!blank&&!$('books').hidden)openBook()
+}
+async function openBook(){
+let b=currentBook(),t=++token;$('viewer').hidden=true;$('sheet').innerHTML='';msg('Opening workbook…')
+try{await reader();if(token!==t)return;wb=workbook(b.bytes);$('sheet').innerHTML=options(wb.SheetNames);openSheet()}
+catch{if(t===token)msg('Preview unavailable. Check your connection or download the original.')}}
+$('book').onchange=openBook
+$('original').onclick=()=>{let b=currentBook();download(b.name,Uint8Array.from(atob(b.bytes),c=>c.charCodeAt(0)),'application/octet-stream')}
+$('moveBook').onclick=()=>{let n=Number(prompt('Destination job number\n'+jobs.map((x,i)=>(i+1)+' · '+x.name).join('\n')))-1;if(!jobs[n]||n===j)return
+let dest=jobs[n].books||=[];if(dest.some(x=>x.bytes===currentBook().bytes))return alert('Already in that job')
+dest.push(books().splice($('book').selectedIndex,1)[0]);showBooks();persist()}
+$('delBook').onclick=()=>{if(confirm('Remove '+currentBook().name+' from this job? Imported contacts will remain.')){books().splice($('book').selectedIndex,1);showBooks();persist()}}
+const aliases={Company:['company','subcontractor','company name','vendor','vendor name','business name','contractor'],Division:['trade','primary trade','trade package','trade scopes','category'],Contact:['primary contact','contact name','name'],Email:['email address','email / bid contact','to','e-mail'],Phone:['phone number','office phone'],Cell:['mobile','cell phone'],status:['outreach status','status'],date:['last contact','last contact date'],log:['contact or scope notes','notes / follow-up','bid notes','job notes']}
+const fields=['Company','Division','Contact','Email','Phone','Cell','status','date','log',...cols.filter(k=>!['Company','Division','Contact','Email','Phone','Cell'].includes(k))]
+const match=(k,v)=>[norm(k),...(aliases[k]||[])].includes(norm(v||''))
+function openSheet(){
+let sheet=wb.Sheets[wb.SheetNames[$('sheet').selectedIndex]]
+$('viewer').hidden=true
+if(!sheet?.['!ref'])return msg('Empty sheet')
+let range=XLSX.utils.decode_range(sheet['!ref'])
+if(range.e.c>499||range.e.r>99999||(range.e.c+1)*(range.e.r+1)>2000000)return msg('Sheet too large for preview. Save a smaller range in Excel.')
+grid=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',range:{s:{r:0,c:0},e:range.e}}).map(row=>row.map(c=>String(c??'').trim()))
+let index=0,best=-1
+grid.slice(0,40).forEach((row,i)=>{let score=row.reduce((s,v)=>s+(!v?0:match('Company',v)?10:fields.some(k=>match(k,v))?3:0.01),0);if(score>best){index=i;best=score}})
+$('headerRow').max=grid.length;$('headerRow').value=index+1;setup()
+}
+$('sheet').onchange=openSheet
+function setup(){
+let n=Number($('headerRow').value);if(!Number.isInteger(n)||!grid[n-1])return
+headers=grid[n-1].map((v,i)=>v||'Column '+XLSX.utils.encode_col(i))
+let labels=headers.map((v,i)=>XLSX.utils.encode_col(i)+' · '+v)
+$('column').innerHTML=options(['Filter by column',...labels]);$('value').hidden=true;$('findRows').value='';order=-1
+$('mapping').innerHTML=fields.map(k=>'<label>'+({status:'Outreach status',date:'Last contact',log:'Private notes',Notes:'Buildertrend notes'}[k]||k)+'<select id="map'+k.replaceAll(' ','')+'">'+options(['Skip',...labels],labels[headers.findIndex(v=>match(k,v))])+'</select></label>').join('')
+$('viewer').hidden=false;msg('Values only · Choose the header row, then click a column to sort. Formulas use their last saved results.');filterRows()}
+$('headerRow').onchange=setup
+$('column').onchange=()=>{let c=$('column').selectedIndex-1;$('value').hidden=c<0;$('value').innerHTML=options(['All values',...new Set(grid.slice(+$('headerRow').value).map(r=>r[c]).filter(Boolean).sort())]);filterRows()}
+$('findRows').oninput=$('value').onchange=filterRows
+function filterRows(){
+let q=norm($('findRows').value),c=$('column').selectedIndex-1
+filtered=grid.map((r,i)=>i).filter(i=>i>=+$('headerRow').value&&grid[i].some(Boolean)&&(!q||grid[i].some(v=>norm(v).includes(q)))&&(c<0||$('value').selectedIndex<=0||grid[i][c]===$('value').value))
+selected.clear();page=0;renderSheet()}
+function renderSheet(){
+if(order>=0)filtered.sort((a,b)=>direction*grid[a][order].localeCompare(grid[b][order],undefined,{numeric:true}))
+let start=page*40
+$('preview').innerHTML='<table><thead><tr><th><input type=checkbox id=every aria-label="All matching rows" '+(filtered.length&&selected.size===filtered.length?'checked':'')+'></th><th>#</th>'+headers.map((h,i)=>'<th><button data-col="'+i+'">'+esc(h)+(order===i?(direction>0?' ↑':' ↓'):' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+filtered.slice(start,start+40).map(i=>'<tr><td><input type=checkbox aria-label="Row '+(i+1)+'" data-row="'+i+'" '+(selected.has(i)?'checked':'')+'></td><td>'+(i+1)+'</td>'+grid[i].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+$('rowCount').textContent=filtered.length+' matching · '+selected.size+' selected · Page '+(page+1)+' of '+Math.max(1,Math.ceil(filtered.length/40))
+$('prev').disabled=!page;$('next').disabled=start+40>=filtered.length;$('promote').disabled=$('sheetCSV').disabled=!filtered.length}
+$('preview').onclick=e=>{let c=e.target.dataset.col;if(c!=null){direction=order===+c?-direction:1;order=+c;page=0;renderSheet()}}
+$('preview').onchange=e=>{let t=e.target,i=+t.dataset.row;if(t.id==='every')selected=new Set(t.checked?filtered:[]);else if(t.checked)selected.add(i);else selected.delete(i);renderSheet()}
+$('prev').onclick=()=>{page--;renderSheet()};$('next').onclick=()=>{page++;renderSheet()}
+$('sheetCSV').onclick=()=>download($('sheet').value+'.csv','\uFEFF'+[headers,...filtered.map(i=>grid[i])].map(row=>row.map(v=>'"'+(/^[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')
+function mapped(){
+let pairs=fields.map(k=>[k,$('map'+k.replaceAll(' ','')).selectedIndex-1])
+return (selected.size?[...selected]:filtered).map(i=>{
+let r=Object.fromEntries(pairs.map(([k,c])=>[k,grid[i][c]||'']))
+let s=states.find(x=>norm(x)===norm(r.status));if(!s&&r.status)r.log+=' '+r.status;r.status=s||'Unknown'
+return r}).filter(r=>r.Company)}
+$('promote').onclick=()=>{let list=mapped();if(!list.length)return alert('Map a column with company names first.')
+if(confirm('Add '+list.length+' rows with company names to '+jobs[j].name+'? '+((selected.size||filtered.length)-list.length)+' rows without names will be skipped.')){insert(current(),list);reset();switchTab(false)}}
+async function boot(){
+document.querySelector('main').inert=true
+try{db=await new Promise((ok,fail)=>{let req=indexedDB.open('DixonBuildzTracker',1);req.onupgradeneeded=()=>req.result.createObjectStore('data');req.onsuccess=()=>ok(req.result);req.onerror=fail})
+let old=await transaction()
+if(old)jobs=old
+else if(localStorage.getItem(key)){jobs=unpack(localStorage.getItem(key));await transaction(jobs)}
+}catch{db=null;try{if(localStorage.getItem(key))jobs=unpack(localStorage.getItem(key))}catch{}}
+reset();status();stopFolder();document.querySelector('main').inert=false}
+boot()
 </script></html>
