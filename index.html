@@ -11,6 +11,21 @@ button,select,input,textarea{background:#232426;color:var(--ink);font:inherit;bo
 .cards>button,.tradeCard{background:repeating-linear-gradient(-4deg,transparent 0 7px,#ffffff07 8px),linear-gradient(130deg,#2c2d30,#18191a);border:1px solid #49494a;border-radius:9px;text-align:left;padding:18px;overflow-wrap:anywhere;min-width:0}
 .cards h2{margin:6px 0;font-size:19px}.track{height:8px;background:#434448;border-radius:4px;overflow:hidden;margin:12px 0}.track div{height:100%;min-width:2px}
 .firm{border-top:1px solid #414144;display:flex;align-items:center;gap:6px}.firm input{flex:none}.firm button{background:none;border-color:transparent;text-align:left;overflow-wrap:anywhere;min-width:0;flex:1}.cards button:hover{border-color:#ef5449}
+#workbench{display:none}.visual #workbench{display:block;margin:14px 0 28px}
+.wgrid,.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.widget{padding:16px;border-top:2px solid #ab3631;overflow-wrap:anywhere;background:repeating-linear-gradient(-3deg,transparent 0 7px,#ffffff04 8px),linear-gradient(130deg,#252528,#18191b)}
+.widget[draggable=true]{cursor:grab}.wide{grid-column:1/-1}.widget h2{font-size:18px;margin:0 auto 0 0}.widget nav{margin-bottom:12px}
+.widget button{margin:5px 5px 0 0;padding:7px 10px}
+.wline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #ffffff14}
+.trgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:10px;margin-bottom:10px}
+.trbox{background:#121315bb;padding:14px;border-radius:7px}.trbox button{width:100%;margin-top:12px}
+#planner{width:min(850px,96vw);padding:20px}
+#planner h2{margin:4px 0}#pickList{max-height:46vh;overflow:auto;overscroll-behavior:contain}#pickQuery{width:100%;margin:10px 0}
+#scanIssues{max-height:12vh;overflow:auto;color:#ffc46a}
+.pickrow{display:flex;gap:10px;align-items:center;background:#252629;border:1px solid #ffffff12;padding:10px;border-radius:6px;cursor:pointer;margin:4px 0;overflow-wrap:anywhere}
+.pickrow:has(:checked){background:#392122;border-color:#b63832}.pickrow input{flex:none;margin:0}
+#newTrade{margin:10px 0}#planner footer{padding:10px 0 0}
+@media(max-width:700px){.wgrid,.pickgrid{grid-template-columns:1fr}#pickList{max-height:37vh}}
 </style>
 <header><svg class="brandmark" viewBox="0 0 180 48" role="img" aria-label="Dixon Buildz"><path d="M5 37V17l22 16V19h27V8h17v27h20V23L108 5l22 18 20-17 25 20" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M48 22h12v12H48zM112 24h12v12h-12z" fill="#151516" stroke="#c62828" stroke-width="2"/></svg><strong>Project Intelligence</strong><span> / &nbsp; Preconstruction</span></header>
 <main><nav><select id=job aria-label=Job></select><button id=newjob>+ New job</button><button id=rename>Rename job</button><button class=right id=importer>Import CSV</button><button class=red id=add>+ Add sub</button></nav>
@@ -31,6 +46,18 @@ button,select,input,textarea{background:#232426;color:var(--ink);font:inherit;bo
 <p>Use delegated Microsoft Graph Files.ReadWrite.AppFolder access. Enter only the public application (client) ID from your own registration. Never enter a password or client secret here.</p>
 <nav><input id=clientID placeholder="Application (client) ID" aria-label="Application client ID" style="flex:1"><button id=applyID>Save on this browser</button></nav></details></aside>
 <nav id=tabs><button id=projecttab class=active>Projects</button><button id=subtab>Subs</button><button id=leadtab>Leads</button><span class=right role=group aria-label="Display mode"><button id=visualMode>▦ Visual</button> <button id=legacyMode>☰ Legacy</button></span></nav>
+<nav id="tradeActions"><button id="managePlan">Choose job trades</button><button id="assignPlan" class="red">Assign subs to trade</button></nav>
+<div id="workbench"></div>
+<dialog id="tradeChooser"><h2>Assign subs to trade</h2><label>Job trade<select id="tradeSelect"></select></label><button id="chooseRoster" class="red">Choose subs</button> <button onclick="this.closest('dialog').close()">Cancel</button></dialog>
+<dialog id="planner">
+<small id="pickJob"></small><h2 id="pickTitle"></h2>
+<div id="scanNote" role="status"></div><details id="scanIssues"></details>
+<input id="pickQuery" type="search" placeholder="Search trades, companies or workbooks" aria-label="Search directory">
+<div id="pickList"></div>
+<form id="newTrade"><input id="customName" placeholder="Custom trade" aria-label="Custom trade" maxlength="120"><button>+ Add trade</button></form>
+<small>Removing a selection keeps existing contacts and their history. Re-selecting a trade restores its roster.</small>
+<footer><strong id="pickCount"></strong><button class="right" id="pickCancel">Cancel</button><button class="red" id="pickSave">Save</button></footer>
+</dialog>
 <input hidden id=upload type=file multiple accept=".xlsx,.xls,.xlsm,.xlsb">
 <aside hidden id=books><section><h2 id=bookHeading>Project workbooks</h2><span id=bookTitle></span><button id=original>Download original</button><button id=moveBook>Move to job</button><button id=delBook>Remove</button><button id=excelMore class=red>+ Import files</button></section>
 <div id=bookChips role=group aria-label="Workbooks in this section"></div><section id=library><select id=book aria-label=Workbook></select><select id=sheet aria-label=Worksheet></select><label>Header row <input type=number min=1 id=headerRow value=1></label></section>
@@ -61,6 +88,7 @@ $('filter').innerHTML=options(['All statuses','Reached out',...states])
 $('batch').innerHTML=options(['Mark selected…',...states])
 function matches(r,f){return f==='All statuses'||(f==='Reached out'?states.indexOf(r.status)>=2:r.status===f)}
 function draw(){
+board()
 let data=current(),q=norm($('search').value),f=$('filter').value
 $('trade').innerHTML=options(['All trades',...new Set(data.map(r=>r.Division).filter(Boolean).sort())],$('trade').value)
 let review=$('subReview').value,base=data.filter(r=>(!$('trade').selectedIndex||r.Division===$('trade').value)&&norm(Object.values(r).join(' ')).includes(q)&&(review==='All subs'||review==='Approved for Buildertrend'&&r.approved==='Yes'||review==='Needs qualification'&&r.qualified!=='Yes'||review==='Follow-up due'&&r.followUp&&r.followUp<=today()||review==='Owner-operated preferred'&&r.ownership==='Owner-operated'))
@@ -77,7 +105,7 @@ $('search').oninput=$('trade').onchange=$('filter').onchange=$('subReview').onch
 $('job').onchange=e=>{j=e.target.selectedIndex;reset();activate(view)}
 $('newjob').onclick=()=>{let name=prompt('Job name')?.trim();if(!name)return;if(jobs.some(x=>norm(x.name)===norm(name)))return alert('Job already exists');j=jobs.push({name,subs:[]})-1;reset();activate(view);save()}
 document.onclick=e=>{let d=e.target.closest('button')?.dataset;if(d?.filter){$('filter').value=d.filter;draw()}if(d?.key){dir=sort===d.key?-dir:1;sort=d.key;draw()}if(d?.edit!=null)edit(visible[d.edit])}
-function activate(v){view=v;for(const [k,id]of Object.entries({subs:'outreach',leads:'leads',project:'project'}))$(id).hidden=v!==k;for(const [k,id]of Object.entries({subs:'subtab',leads:'leadtab',project:'projecttab'}))$(id).classList.toggle('active',v===k);let host={subs:'subFiles',leads:'leadFiles',project:'projectFiles'}[v];$('links').hidden=v!=='subs';$(host).append($('books'));$('books').hidden=false;$('bookHeading').textContent={subs:'Sub workbooks',leads:'Lead workbooks',project:'Project workbooks'}[v];$('excelMore').textContent='+ Upload '+({subs:'sub',leads:'lead',project:'project'}[v])+' Excel workbook';showBooks();if(v==='subs')draw();if(v==='leads')drawLeads();if(v==='project'){drawTasks();drawDelays()}}
+function activate(v){view=v;board();for(const [k,id]of Object.entries({subs:'outreach',leads:'leads',project:'project'}))$(id).hidden=v!==k;for(const [k,id]of Object.entries({subs:'subtab',leads:'leadtab',project:'projecttab'}))$(id).classList.toggle('active',v===k);let host={subs:'subFiles',leads:'leadFiles',project:'projectFiles'}[v];$('links').hidden=v!=='subs';$(host).append($('books'));$('books').hidden=false;$('bookHeading').textContent={subs:'Sub workbooks',leads:'Lead workbooks',project:'Project workbooks'}[v];$('excelMore').textContent='+ Upload '+({subs:'sub',leads:'lead',project:'project'}[v])+' Excel workbook';showBooks();if(v==='subs')draw();if(v==='leads')drawLeads();if(v==='project'){drawTasks();drawDelays()}}
 for(const [v,id]of Object.entries({project:'projecttab',subs:'subtab',leads:'leadtab'}))$(id).onclick=()=>activate(v)
 const arr=k=>jobs[j][k]||(jobs[j][k]=[]), leads=()=>arr('leads'),tasks=()=>arr('tasks'),delayLibrary=()=>jobs[j].delayVariables||(jobs[j].delayVariables=[])
 const field=(o,k,label,type='text',opts=[])=>'<label>'+label+(opts.length?'<select name="'+k+'">'+options(opts,o?.[k]||opts[0])+'</select>':'<input name="'+k+'" type="'+type+'" value="'+esc(o?.[k])+'">')+'</label>'
@@ -86,8 +114,8 @@ function drawLeads(){let q=norm($('leadsearch').value);let list=leads().filter(x
 $('leadsearch').oninput=drawLeads;$('newlead').onclick=()=>editLead(null);$('leadrows').onclick=e=>{let i=e.target.closest('[data-lead]')?.dataset.lead;if(i!=null)editLead(leads().filter(x=>norm(Object.values(x).join(' ')).includes(norm($('leadsearch').value)))[i])}
 function editLead(o){objectDialog(o?'Edit client lead':'Add client lead',field(o,'client','Client / organization')+field(o,'project','Project name')+field(o,'location','Project location')+field(o,'lastContact','Last contact date','date')+field(o,'followUp','Next follow-up date','date')+field(o,'response','Response status','text',['Unknown','Awaiting response','Responded','Qualified','Declined'])+field(o,'summary','Summary / private notes')+'<label>Project files / email links<textarea name=attachments>'+esc(o?.attachments)+'</textarea></label><label>Contact log (append each date, who reached out, and outcome)<textarea name=log>'+esc(o?.log)+'</textarea></label>',o,v=>{o?Object.assign(o,v):leads().push(v)},()=>leads().splice(leads().indexOf(o),1))}
 function drawTasks(){let list=tasks();if(visual)scheduleCards(list);$('taskrows').innerHTML=list.map((t,i)=>'<tr><td><button data-task="'+i+'">'+esc(t.scope||'—')+'</button></td><td>'+esc(t.costCode||'')+'</td><td>'+esc(t.trade||'')+'</td><td>'+esc(t.start||'')+'</td><td>'+esc(t.finish||'')+'</td><td>'+esc(t.duration||'')+'</td><td>'+esc(t.predecessor||'')+'</td><td>'+esc(t.delay||'')+'</td><td>'+esc((t.subs||[]).map(x=>x.Company).join(', '))+'</td></tr>').join('');$('taskempty').textContent=list.length?'':'No project tasks yet. Add one scope item or milestone at a time.';$('projectHint').textContent=list.length+' schedule items';$('gantt').innerHTML=list.length?'<div style="padding:12px"><strong>Schedule timeline</strong>'+list.map(t=>{let dates=list.flatMap(x=>[x.start,x.finish]).filter(Boolean).sort(),lo=dates[0],hi=dates.at(-1);if(!lo||!hi||!t.start||!t.finish)return '<div style="padding:5px">'+esc(t.scope)+' · dates needed</div>';let span=Math.max(1,(Date.parse(hi)-Date.parse(lo))/86400000),left=Math.max(0,(Date.parse(t.start)-Date.parse(lo))/86400000)/span*100,width=Math.max(2,(Date.parse(t.finish)-Date.parse(t.start))/86400000)/span*100;return '<div style="display:grid;grid-template-columns:minmax(150px,1fr) 3fr;gap:12px;padding:5px"><span>'+esc(t.scope)+'</span><div style="background:#eee;height:22px"><div title="'+esc(t.start)+' – '+esc(t.finish)+'" style="margin-left:'+left+'%;width:'+Math.min(width,100-left)+'%;height:100%;background:#bc3030;border-radius:4px"></div></div></div>'}).join('')+'</div>':''}
-$('taskrows').onclick=e=>{let i=e.target.closest('[data-task]')?.dataset.task;if(i!=null)editTask(tasks()[i])};$('newtask').onclick=()=>editTask(null);function editTask(o){let codes=costCodes().map(x=>x.code+' · '+x.title),vars=delayLibrary().map(x=>x.name);objectDialog(o?'Edit scope / schedule item':'Add scope / schedule item',field(o,'scope','Scope / task')+field(o,'readiness','Readiness','text',['Unreviewed','Blocked','Confirm','Ready'])+field(o,'costCode','Buildertrend cost code','text',['',...codes])+field(o,'trade','Trade')+field(o,'start','Start date','date')+field(o,'finish','Finish date','date')+field(o,'duration','Duration (days)','number')+field(o,'predecessor','Predecessor / dependency')+field(o,'delay','Assigned delay variables','text',['',...vars])+field(o,'notes','Scope details and custom notes'),o,v=>{o?Object.assign(o,v):tasks().push(v)},()=>tasks().splice(tasks().indexOf(o),1))}
-$('assignSubs').onclick=()=>{if(!tasks().length)return alert('Add a scope item first.');let ti=Number(prompt('Scope item number:\n'+tasks().map((t,i)=>(i+1)+' · '+t.scope).join('\n')))-1,t=tasks()[ti];if(!t)return;let candidates=current();if(!candidates.length)return alert('Add or import subs first.');let chosen=prompt('Enter sub numbers separated by commas.\n'+candidates.map((s,i)=>(i+1)+' · '+s.Company+' ('+s.Division+')').join('\n'));if(!chosen)return;t.subs=chosen.split(',').map(x=>candidates[Number(x.trim())-1]).filter(Boolean).map(s=>({Company:s.Company,Division:s.Division}));persist();drawTasks()}
+$('taskrows').onclick=e=>{let i=e.target.closest('[data-task]')?.dataset.task;if(i!=null)editTask(tasks()[i])};$('newtask').onclick=()=>editTask(null);function editTask(o){let codes=costCodes().map(x=>x.code+' · '+x.title),vars=delayLibrary().map(x=>x.name);objectDialog(o?'Edit scope / schedule item':'Add scope / schedule item',field(o,'scope','Scope / task')+field(o,'readiness','Readiness','text',['Unreviewed','Blocked','Confirm','Ready'])+field(o,'costCode','Buildertrend cost code','text',['',...codes])+'<label>Trade<input name="trade" list="jobTrades" value="'+esc(o?.trade)+'"></label><datalist id="jobTrades">'+options(plan())+'</datalist>'+field(o,'start','Start date','date')+field(o,'finish','Finish date','date')+field(o,'duration','Duration (days)','number')+field(o,'predecessor','Predecessor / dependency')+field(o,'delay','Assigned delay variables','text',['',...vars])+field(o,'notes','Scope details and custom notes'),o,v=>{o?Object.assign(o,v):tasks().push(v)},()=>tasks().splice(tasks().indexOf(o),1))}
+$('assignSubs').onclick=()=>{if(!tasks().length)return alert('Add a scope item first.');let ti=Number(prompt('Scope item number:\n'+tasks().map((t,i)=>(i+1)+' · '+t.scope).join('\n')))-1,t=tasks()[ti];if(!t)return;let candidates=[...new Set([...assigned(t.trade||''),...current()])];if(!candidates.length)return alert('Add or import subs first.');let chosen=prompt('Enter sub numbers separated by commas.\n'+candidates.map((s,i)=>(i+1)+' · '+s.Company+' ('+s.Division+')').join('\n'));if(!chosen)return;t.subs=chosen.split(',').map(x=>candidates[Number(x.trim())-1]).filter(Boolean).map(s=>({Company:s.Company,Division:s.Division}));persist();drawTasks()}
 $('exportSchedule').onclick=()=>{let hs=['Scope','CostCode','Trade','Start','Finish','DurationDays','Predecessor','DelayVariables','BidListSubs','Notes'],rows=tasks().map(t=>[t.scope,t.costCode,t.trade,t.start,t.finish,t.duration,t.predecessor,t.delay,(t.subs||[]).map(s=>s.Company).join('; '),t.notes]);download(jobs[j].name+' - Schedule.csv','\uFEFF'+[hs,...rows].map(r=>r.map(x=>'"'+String(x||'').replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
 function costCodes(){return jobs[j].costCodes||(jobs[j].costCodes=[])}function drawDelays(){let q=norm($('delaysearch').value),list=delayLibrary().filter(x=>norm(Object.values(x).join(' ')).includes(q));$('delayrows').innerHTML=list.map((x,i)=>'<tr><td>'+esc(x.trade)+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.title)+'</td><td>'+esc(x.csi)+'</td><td><button data-delay="'+i+'">'+esc(x.name)+'</button></td><td>'+esc(x.impact)+'</td><td>'+esc(x.mitigation)+'</td><td><button data-remove-delay="'+i+'" aria-label="Remove delay variable">×</button></td></tr>').join('');$('delayempty').textContent=list.length?'':'No delay variables yet. Add reusable trade risks or import your Buildertrend cost code export.'}
 $('delaysearch').oninput=drawDelays;$('newdelay').onclick=()=>editDelay(null);$('delayrows').onclick=e=>{let d=e.target.dataset;if(d.delay!=null)editDelay(delayLibrary().filter(x=>norm(Object.values(x).join(' ')).includes(norm($('delaysearch').value)))[d.delay]);if(d.removeDelay!=null){let x=delayLibrary().filter(y=>norm(Object.values(y).join(' ')).includes(norm($('delaysearch').value)))[d.removeDelay];if(confirm('Remove this delay variable?')){delayLibrary().splice(delayLibrary().indexOf(x),1);persist();drawDelays()}}}
@@ -100,13 +128,13 @@ $('rows').onchange=e=>{let t=e.target,r=visible[t.dataset.i];if(t.type==='checkb
 $('batch').onchange=e=>{if(e.target.selectedIndex){for(let r of picked)mark(r,e.target.value);e.target.selectedIndex=0;picked.clear();save()}}
 const id=r=>norm(r.Company)+'|'+norm(r.Division||'')
 function insert(data,list){let ids=new Set(data.map(id)),n=0;for(let r of list)if(r.Company&&!ids.has(id(r))){data.push(r);ids.add(id(r));n++}save();alert(n+' added. '+(list.length-n)+' duplicates skipped.')}
-$('copy').onclick=()=>{let n=Number(prompt('Enter destination job number. Create a new job first if needed.\n'+jobs.map((x,i)=>(i+1)+' · '+x.name).join('\n')))-1;if(jobs[n]&&n!==j)insert(jobs[n].subs,[...picked].map(r=>({...r,status:'Not contacted',date:'',log:''})))}
+$('copy').onclick=()=>{let n=Number(prompt('Enter destination job number. Create a new job first if needed.\n'+jobs.map((x,i)=>(i+1)+' · '+x.name).join('\n')))-1;if(jobs[n]&&n!==j)insert(jobs[n].subs,[...picked].map(r=>({...r,tradeAssigned:'No',approved:'No',followUp:'',status:'Not contacted',date:'',log:''})))}
 function edit(r){
 $('heading').textContent=r?'Edit subcontractor':'Add subcontractor'
 let extra='<label>Attachments (PDFs, New Sub Form, insurance, work photos, email files)<input name=attachments type=file multiple accept=".pdf,.jpg,.jpeg,.png,.eml,.msg,.doc,.docx"></label><small>Files are stored in this browser with the sub record and included in JSON backups. Keep sensitive documents secured.</small><label>Links to emails or cloud files<textarea name=links>'+esc(r?.links)+'</textarea></label><label>Contact log (add one dated entry per line; include direction, person, outcome)<textarea name=log>'+esc(r?.log)+'</textarea></label>'
  $('fields').innerHTML=['Company','Division','Contact','Email','Phone','date','followUp','foundBy','reachedBy','ownership','preferred','qualified','formStatus','documents','workPhotos','approved','response'].map(k=>'<label>'+({Division:'Trade',date:'Last contact date',followUp:'Next follow-up date',foundBy:'Who found this sub?',reachedBy:'Who reached out?',ownership:'Company type',preferred:'Preferred to work with?',qualified:'Qualified?',formStatus:'New Sub Form status',documents:'Required documents received / outstanding',workPhotos:'Reviewed photos of work?',approved:'Approved for Buildertrend bid list?',response:'Response status'}[k]||k)+(k==='ownership'?'<select name=ownership>'+options(['Unknown','Owner-operated','National'],r?.ownership)+'</select>':k==='preferred'?'<select name=preferred>'+options(['Not reviewed','Preferred','Do not pursue'],r?.preferred)+'</select>':k==='qualified'||k==='workPhotos'?'<select name="'+k+'">'+options(['Unknown','Yes','No','Pending'],r?.[k])+'</select>':k==='approved'?'<select name=approved>'+options(['No','Yes'],r?.approved||'No')+'</select>':k==='formStatus'?'<select name=formStatus>'+options(['Not sent','Sent','Returned','Complete','Needs documents'],r?.formStatus)+'</select>':k==='response'?'<select name=response>'+options(['Unknown','Awaiting response','Responded','No response'],r?.response)+'</select>':'<input name="'+k+'" type='+(k==='date'||k==='followUp'?'date':'text')+' value="'+esc(r?.[k])+'" '+(k==='Company'?'required':'')+'>')+'</label>').join('')+extra
 $('remove').hidden=!r;$('remove').onclick=()=>{if(confirm('Remove this entry from this job?')){current().splice(current().indexOf(r),1);$('modal').close();save()}}
-$('form').onsubmit=async e=>{e.preventDefault();let fd=new FormData(e.target),attachments=[...(r?.attachments||[])];for(const f of $('fields').querySelector('[name=attachments]').files){if(f.size>8*1024*1024)return alert('Each attachment must be 8 MB or smaller.');attachments.push({name:f.name,type:f.type,bytes:await new Promise((ok,no)=>{let fr=new FileReader();fr.onload=()=>ok(fr.result.split(',')[1]);fr.onerror=no;fr.readAsDataURL(f)})})}let v={status:'Not contacted',...r,...Object.fromEntries([...fd].filter(([k])=>k!=='attachments')),attachments};v.Company=v.Company.trim();if(!v.Company||current().some(x=>x!==r&&id(x)===id(v)))return alert('Enter a unique company and trade.');if(v.date&&states.indexOf(v.status)<2)v.status='Contacted';if(r)Object.assign(r,v);else current().push(v);$('modal').close();save()}
+$('form').onsubmit=async e=>{e.preventDefault();let fd=new FormData(e.target),attachments=[...(r?.attachments||[])];for(const f of $('fields').querySelector('[name=attachments]').files){if(f.size>8*1024*1024)return alert('Each attachment must be 8 MB or smaller.');attachments.push({name:f.name,type:f.type,bytes:await new Promise((ok,no)=>{let fr=new FileReader();fr.onload=()=>ok(fr.result.split(',')[1]);fr.onerror=no;fr.readAsDataURL(f)})})}let v={status:'Not contacted',...r,...Object.fromEntries([...fd].filter(([k])=>k!=='attachments')),attachments};v.Company=v.Company.trim();if(!v.Company||current().some(x=>x!==r&&id(x)===id(v)))return alert('Enter a unique company and trade.');if(v.date&&states.indexOf(v.status)<2)v.status='Contacted';if(r&&norm(v.Division||'')!==norm(r.Division||''))v.tradeAssigned='No';if(r)Object.assign(r,v);else current().push(v);$('modal').close();save()}
 $('modal').showModal()}
 $('cancel').onclick=()=>$('modal').close();$('add').onclick=()=>edit()
 function parse(s){
@@ -142,6 +170,7 @@ function transaction(write){
 return new Promise((ok,fail)=>{let tx=db.transaction('data',write?'readwrite':'readonly'),store=tx.objectStore('data'),r=write?store.put(write,'jobs'):store.get('jobs');tx.oncomplete=()=>ok(r.result);tx.onabort=()=>fail(tx.error)})}
 function pack(){return JSON.stringify({format:'DixonBuildz-2',created:new Date().toISOString(),jobs})}
 function persist(){
+board()
 revision++;dirty=true;status();scheduleCloud()
 if(db)transaction(jobs).catch(()=>{db=null;status();alert('Browser save failed. Download a backup now.')})
 if(folder){clearTimeout(timer);$('autoStatus').textContent='Folder backup pending. Keep this tab open.';timer=setTimeout(writeFolder,1200)}
@@ -167,7 +196,7 @@ $('backup').onclick=manual
 $('restore').onclick=()=>$('json').click()
 function unpack(s){
 let raw=JSON.parse(s),a=Array.isArray(raw)?raw:raw?.format==='DixonBuildz-2'?raw.jobs:null
-if(!Array.isArray(a)||!a.length||!a.every(x=>typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.entries(r).every(([k,v])=>k==='attachments'?Array.isArray(v)&&v.every(a=>typeof a.name==='string'&&typeof a.bytes==='string'&&a.bytes.length>0&&atob(a.bytes).length>0):typeof v==='string'))&&['books','subWorkbooks','leadWorkbooks'].every(k=>!(k in x)||Array.isArray(x[k])&&x[k].every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
+if(!Array.isArray(a)||!a.length||!a.every(x=>['tradePlan','customTrades'].every(k=>!(k in x)||Array.isArray(x[k])&&x[k].every(v=>typeof v==='string'))&&typeof x.name==='string'&&x.name.trim()&&Array.isArray(x.subs)&&x.subs.every(r=>typeof r.Company==='string'&&states.includes(r.status)&&Object.entries(r).every(([k,v])=>k==='attachments'?Array.isArray(v)&&v.every(a=>typeof a.name==='string'&&typeof a.bytes==='string'&&a.bytes.length>0&&atob(a.bytes).length>0):typeof v==='string'))&&['books','subWorkbooks','leadWorkbooks'].every(k=>!(k in x)||Array.isArray(x[k])&&x[k].every(b=>typeof b.name==='string'&&typeof b.bytes==='string'&&b.bytes.length>0&&atob(b.bytes).length>0))))throw Error()
 return a}
 $('json').onchange=e=>restoreFile(e.target.files[0])
 async function restoreFile(file){try{
@@ -418,15 +447,16 @@ function coverage(){
  if(!groups.has(k))groups.set(k,{name:name||'Unassigned trade',firms:new Set(),members:[]})
  return groups.get(k)
  }
- for(const task of jobs[j].tasks||[])if(task.trade)group(task.trade)
- for(const r of current())if(r.approved==='Yes'&&r.Company)group(r.Division).firms.add(norm(r.Company))
+ for(const name of plan())group(name)
+ if(!jobs[j].tradePlan)for(const task of jobs[j].tasks||[])if(task.trade)group(task.trade)
+ for(const r of current())if(r.approved==='Yes'&&r.Company&&(!jobs[j].tradePlan||(r.tradeAssigned==='Yes'&&plan().some(t=>norm(t)===norm(r.Division||'')))))group(r.Division).firms.add(norm(r.Company))
  visible.forEach((r,i)=>group(r.Division).members.push(i))
  const filtered=$('trade').selectedIndex>0||$('search').value.trim()||$('filter').selectedIndex>0||$('subReview').selectedIndex>0
  $('rowsCards').innerHTML=[...groups.values()].filter(g=>g.members.length||!filtered).sort((a,b)=>a.firms.size-b.firms.size||a.name.localeCompare(b.name)).map(g=>{
  const n=g.firms.size,c=tones[n>=3?2:n?1:0]
  return '<div class="tradeCard"><h2>'+esc(g.name)+'</h2><strong style="color:'+c+'">'+n+' approved for this job · target 3</strong><div class="track"><div style="width:'+Math.min(n*100/3,100)+'%;background:'+c+'"></div></div>'+ (g.members.length?g.members.map(i=>{
  const r=visible[i]
- return '<div class="firm"><input type=checkbox aria-label="Select '+esc(r.Company)+'" data-i="'+i+'" '+(picked.has(r)?'checked':'')+'><button data-edit="'+i+'">'+esc(r.Company)+'<small>'+esc(r.status)+' · '+(r.approved==='Yes'?'Approved':'Needs approval')+'</small>'+(r.sourceWorkbook?'<small style="border-left:4px solid '+(bookColors.includes(r.sourceColor)?r.sourceColor:'#777')+';padding-left:6px">'+esc(r.sourceWorkbook)+'</small>':'')+'</button></div>'
+ return '<div class="firm"><input type=checkbox aria-label="Select '+esc(r.Company)+'" data-i="'+i+'" '+(picked.has(r)?'checked':'')+'><button data-edit="'+i+'">'+esc(r.Company)+'<small>'+esc(r.status)+(jobs[j].tradePlan&&r.tradeAssigned==='Yes'&&plan().some(t=>norm(t)===norm(r.Division||''))?' · Assigned':'')+' · '+(r.approved==='Yes'?'Approved':'Needs approval')+'</small>'+(r.sourceWorkbook?'<small style="border-left:4px solid '+(bookColors.includes(r.sourceColor)?r.sourceColor:'#777')+';padding-left:6px">'+esc(r.sourceWorkbook)+'</small>':'')+'</button></div>'
  }).join(''):'<small>No companies assigned</small>')+'</div>'
  }).join('')
 }
@@ -449,6 +479,233 @@ function followCards(list){
  $('leadrowsCards').innerHTML=sorted.map((r,i)=>'<button data-client="'+i+'">'+tile(r.client||'Unnamed client',[r.project,r.location].filter(Boolean).join(' · '),['Overdue','Today','Upcoming','No date','Declined'][rank(r)],Math.min(rank(r),3),[r.followUp,r.response].filter(Boolean).join(' · '))+'</button>').join('')
  $('leadrowsCards').onclick=e=>{const i=e.target.closest('button')?.dataset.client;if(i!=null)editLead(sorted[i])}
 }
+
+// Shared catalog, job-specific scope and rosters
+const divisions=[
+ ['01 · General requirements','Surveying and staking|Geotechnical testing|Special inspections|Temporary facilities|Construction cleaning|Waste management'],
+ ['02 · Existing conditions','Demolition|Hazardous material abatement|Selective demolition'],
+ ['03 · Concrete','Concrete foundations|Concrete flatwork|Concrete pumping|Reinforcing steel|Precast concrete|3D concrete printing|Concrete polishing'],
+ ['04–06 · Structure','Masonry|Structural steel fabrication|Steel erection|Miscellaneous metals|Stairs and railings|Rough carpentry|Wood framing|Metal framing|Trusses|Finish carpentry|Cabinets and millwork'],
+ ['07 · Building envelope','Waterproofing|Insulation|Roofing|Sheet metal|Gutters|Exterior cladding|Siding|EIFS and stucco|Firestopping|Joint sealants|Fireproofing'],
+ ['08 · Openings','Doors, frames and hardware|Overhead doors|Windows|Storefront and glazing|Skylights'],
+ ['09 · Finishes','Drywall|Interior framing|Acoustical ceilings|Tile|Flooring|Resilient flooring|Carpet|Painting|Wall coverings|Epoxy flooring'],
+ ['10–14 · Specialties and equipment','Signage|Toilet partitions|Restroom accessories|Lockers|Fire extinguishers|Operable partitions|Kitchen equipment|Appliances|Countertops|Window treatments|Metal buildings|Elevators|Lifts'],
+ ['21–23 · Mechanical','Fire sprinklers|Plumbing|Gas piping|HVAC|Ductwork|Mechanical insulation|HVAC controls and BAS|Testing and balancing'],
+ ['26–28 · Electrical and technology','Electrical|Lighting|Generators|Solar|Low voltage and data|Audio and video|Access control|Security cameras|Fire alarm'],
+ ['31–33 · Site work','Clearing|Erosion control|Excavation and grading|Blasting|Shoring|Site utilities|Storm drainage|Septic systems|Retaining walls|Asphalt paving|Striping|Curbs and sidewalks|Fencing|Gates|Landscaping|Irrigation|Seeding and sod']
+]
+const plan=()=>jobs[j].tradePlan||[]
+const assigned=name=>current().filter(r=>r.tradeAssigned==='Yes'&&norm(r.Division||'')===norm(name))
+const uniqueNames=names=>[...new Map(names.filter(x=>typeof x==='string'&&x.trim()).map(x=>[norm(x),x.trim()])).values()]
+const indexCache=new WeakMap()
+function contactRows(rows){
+ let best=0,head=-1,columns={}
+ rows.slice(0,40).forEach((row,i)=>{
+ const map={}
+ for(const k of ['Company','Division','Email','Contact','Phone','Cell','City','State','Zip','Address']){
+ const c=row.findIndex(v=>match(k,v)||(k==='Company'&&['contact company','contact / company','subcontractor name','company / vendor','firm','organization'].includes(norm(v)))||(k==='Division'&&['trades','scope of work','trade(s)','trade categories'].includes(norm(v))))
+ if(c>=0)map[k]=c
+ }
+ const score=Object.keys(map).length
+ if(map.Company!=null&&score>best){best=score;head=i;columns=map}
+ })
+ if(head<0)return null
+ const list=[]
+ for(const row of rows.slice(head+1)){
+ const r=Object.fromEntries(Object.entries(columns).map(([k,c])=>[k,row[c]||'']))
+ if(r.Company&&!match('Company',r.Company)&&!/^total(s)?$/i.test(r.Company))list.push(r)
+ }
+ return list
+}
+function scanBook(b){
+ if(indexCache.has(b))return indexCache.get(b)
+ const w=workbook(b.bytes),out=[]
+ for(const sheet of w.SheetNames){
+ try{
+ const ws=w.Sheets[sheet];if(!ws['!ref'])continue
+ const {e}=XLSX.utils.decode_range(ws['!ref'])
+ if(e.c>499||e.r>99999||(e.c+1)*(e.r+1)>2000000){out.push({sheet,error:'too large'});continue}
+ const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).map(row=>row.map(v=>String(v??'').trim()))
+ const contacts=contactRows(rows)
+ out.push({sheet,contacts,error:contacts?null:'no company column'})
+ }catch{out.push({sheet,error:'unreadable sheet'})}
+ }
+ indexCache.set(b,out);return out
+}
+let directory=[],issues=[],scanning=false,scanId=0
+async function getDirectory(){
+ const run=++scanId,all=[],errors=[]
+ const add=(r,source,color,origin)=>{
+ if(!r.Company?.trim())return
+ all.push({r,source,color,origin})
+ }
+ const files=[]
+ for(const job of jobs){
+ for(const r of job.subs)add(r,job.name+' · '+(r.sourceWorkbook||'Saved sub'),bookColors.includes(r.sourceColor)?r.sourceColor:'#888',job)
+ for(const key of ['subWorkbooks','books','leadWorkbooks']){
+ for(const [i,b] of (job[key]||[]).entries()){
+ if(b.kind==='attachment'&&!/\.(xls[xmb]?|csv|tsv)$/i.test(b.name))continue
+ files.push({b,source:job.name+' · '+({subWorkbooks:'Subs',books:'Projects',leadWorkbooks:'Leads'})[key]+' · '+b.name,color:bookColor(b,i)})
+ }}
+ }
+ if(files.length)try{await reader()}catch{errors.push('Excel reader unavailable. Reopen when connected.')}
+ if(window.XLSX)for(const {b,source,color} of files){
+ if(run!==scanId)return
+ try{for(const part of scanBook(b)){
+ const label=source+' / '+part.sheet
+ if(part.error)errors.push(label+' — '+part.error)
+ else for(const r of part.contacts)add(r,label,color,null)
+ }}catch{errors.push(source+' — could not read')}
+ }
+ if(run!==scanId)return
+ directory=all;issues=errors;scanning=false
+ $('scanNote').textContent=files.length+' workbooks across '+jobs.length+' jobs · '+new Set(all.map(x=>norm(x.r.Company))).size+' companies'
+ $('scanIssues').innerHTML=errors.length?'<summary>'+errors.length+' sources skipped</summary>'+errors.map(esc).join('<br>'):''
+ renderPicker()
+}
+const sourceChoice=new Map()
+let choosing='',pending=new Set(),extra=[],candidates=[]
+function openPlanner(name=''){
+ sourceChoice.clear();choosing=name;extra=[];directory=[];scanning=true
+ pending=new Set(name?assigned(name).map(x=>norm(x.Company)):plan().map(norm))
+ $('pickTitle').textContent=name?'Assign subs · '+name:'Choose job trades'
+ $('pickJob').textContent=jobs[j].name
+ $('pickQuery').value='';$('newTrade').hidden=!!name;$('pickSave').textContent=name?'Save assignments':'Save trades'
+ $('scanNote').textContent='Reading all saved workbooks…';$('scanIssues').innerHTML=''
+ $('pickList').innerHTML='';$('pickSave').disabled=true
+ $('planner').showModal();getDirectory()
+}
+function renderPicker(){
+ if(scanning)return
+ $('pickSave').disabled=false
+ $('pickCount').textContent=pending.size+' selected'
+ const q=norm($('pickQuery').value)
+ const box=(key,label,meta='')=>'<label class="pickrow"><input type=checkbox data-choice="'+esc(key)+'" '+(pending.has(key)?'checked':'')+'><span>'+esc(label)+meta+'</span></label>'
+ let html=''
+ if(!choosing){
+ const seen=new Set()
+ const groups=[...divisions.map(([section,s])=>[section,s.split('|')]),['Custom and imported trades',[...plan(),...jobs.flatMap(job=>[...(job.customTrades||[]),...(job.tradePlan||[]),...(job.tasks||[]).map(t=>t.trade)]),...directory.flatMap(x=>(x.r.Division||'').split(/[,;|\n]+/)),...extra]]]
+ for(const [section,names] of groups){
+ const rows=uniqueNames(names).filter(n=>{const k=norm(n);if(seen.has(k))return false;seen.add(k);return k.includes(q)||norm(section).includes(q)})
+ if(rows.length)html+='<h3>'+esc(section)+'</h3><div class="pickgrid">'+rows.map(n=>box(norm(n),n)).join('')+'</div>'
+ }
+ candidates=groups.flatMap(g=>g[1]).filter(Boolean)
+ }else{
+ const fits=x=>norm(choosing).split(/[^a-z0-9]+/).some(word=>word.length>3&&norm(x.r.Division||'').includes(word.replace(/s$/,'')))
+ const rank=x=>x.origin===jobs[j]&&norm(x.r.Division||'')===norm(choosing)?0:fits(x)?1:2
+ const set=new Map()
+ for(const item of directory.slice().sort((a,b)=>rank(a)-rank(b))){
+ const key=norm(item.r.Company)
+ if(!set.has(key))set.set(key,{key,items:[],r:item.r})
+ set.get(key).items.push(item)
+ }
+ candidates=[...set.values()].sort((a,b)=>Number(pending.has(b.key))-Number(pending.has(a.key))||rank(a.items[0])-rank(b.items[0])||a.key.localeCompare(b.key))
+ const found=candidates.filter(c=>c.items.some(x=>norm([x.r.Company,x.r.Division,x.r.Email,x.r.Contact,x.r.Phone,x.r.Cell,x.source].join(' ')).includes(q)))
+ html='<small>'+found.length+' companies · Selected first, then matching trades. Other trades and lead contacts are available for manual review.</small>'
+ html+=found.map(({key,r,items})=>{
+ const locked=items[0].origin===jobs[j]&&norm(r.Division||'')===norm(choosing)
+ const opts=items.map(({r,source})=>[r.Division,r.Contact,r.Email,r.Phone||r.Cell,source].filter(Boolean).join(' · '))
+ const sel=sourceChoice.get(key)||0
+ const title='<small style="border-left:3px solid '+items[sel].color+';padding-left:7px">'+esc(opts[sel])+'</small>'
+ const menu=items.length<2?'':locked?'<details><summary>Existing job contact · view other sources</summary>'+opts.slice(1).map(esc).join('<br>')+'</details>':'<select aria-label="Contact source for '+esc(r.Company)+'" data-source="'+esc(key)+'">'+opts.map((v,i)=>'<option '+(i===sel?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'
+ return box(key,r.Company,title)+menu
+ }).join('')
+ if(!found.length)html+='<p>No matching companies. Add a sub or upload a workbook with a company column.</p>'
+ }
+ $('pickList').innerHTML=html||'<p>No matches. Add a custom trade below.</p>'
+}
+function applyRoster(){
+ const job=jobs[j]
+ if(!choosing){
+ job.tradePlan=uniqueNames(candidates).filter(n=>pending.has(norm(n)))
+ job.customTrades=uniqueNames([...(job.customTrades||[]),...extra])
+ }else{
+ for(const r of current())if(norm(r.Division||'')===norm(choosing))r.tradeAssigned=pending.has(norm(r.Company))?'Yes':'No'
+ for(const c of candidates)if(pending.has(c.key)&&!current().some(r=>norm(r.Company)===c.key&&norm(r.Division||'')===norm(choosing))){
+ const {r,source,color}=c.items[sourceChoice.get(c.key)||0]
+ const record={Company:r.Company.trim(),Division:choosing,status:'Not contacted',tradeAssigned:'Yes',sourceWorkbook:r.sourceWorkbook||source,sourceColor:color,sourceJob:source}
+ for(const k of ['Email','Contact','Phone','Cell','Address','City','State','Zip'])record[k]=r[k]||''
+ current().push(record)
+ }
+ }
+}
+$('pickList').onchange=e=>{if(e.target.dataset.source!=null){sourceChoice.set(e.target.dataset.source,e.target.selectedIndex);renderPicker();return}const k=e.target.dataset.choice;if(k==null)return;e.target.checked?pending.add(k):pending.delete(k);$('pickCount').textContent=pending.size+' selected'}
+$('pickQuery').oninput=renderPicker
+$('newTrade').onsubmit=e=>{e.preventDefault();const n=$('customName').value.trim();if(!n)return;extra.push(n);pending.add(norm(n));$('customName').value='';$('pickQuery').value=n;renderPicker()}
+$('pickCancel').onclick=()=>$('planner').close()
+$('pickSave').onclick=()=>{if(scanning)return;applyRoster();$('planner').close();save();drawTasks()}
+
+// ORDER-style editable dashboard. Preferences belong to the browser.
+const widgetTypes={trades:'Job trades',gaps:'Coverage gaps',bids:'Bid activity',tasks:'Schedule',follow:'Sub follow-ups',clients:'Lead follow-ups'}
+const widgetKey='db-widget-layout-1'
+const defaults=()=>['trades','gaps','bids','tasks','clients','follow'].map(k=>({k,wide:k==='trades'}))
+let savedWidgets=defaults(),draftWidgets=null,dragIndex=null
+try{
+ const a=JSON.parse(localStorage.getItem(widgetKey))
+ if(Array.isArray(a)&&a.every(w=>Object.hasOwn(widgetTypes,w.k)))savedWidgets=a
+}catch{}
+function board(){
+ $('workbench').hidden=view!=='project'
+ $('managePlan').hidden=visual&&view==='project'
+ if(view!=='project'||!visual)return
+ const p=plan(),rosters=p.map(name=>({name,list:assigned(name)}))
+ const rows=rosters.flatMap(g=>g.list)
+ const approved=g=>g.list.filter(r=>r.approved==='Yes').length
+ const job=jobs[j]
+ const line=(a,b)=>'<div class="wline"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong></div>'
+ const open=(i,label)=>'<button data-roster="'+i+'">'+esc(label)+'</button>'
+ const jump=(tab,title)=>'<button data-jump="'+tab+'">'+title+' →</button>'
+ const tradeButton='<button data-plan class="red">Choose trades</button>'
+ const widgetBody={
+ trades:()=>'<div class="trgrid">'+rosters.map((g,i)=>{
+ const n=approved(g)
+ return '<div class="trbox"><strong>'+esc(g.name)+'</strong><small>'+g.list.length+' assigned · '+n+' approved / 3 target</small><div class="track"><div style="background:'+tones[n>=3?2:n?1:0]+';width:'+Math.min(n*100/3,100)+'%"></div></div>'+g.list.map(r=>'<small>'+esc(r.Company)+'</small>').join('')+open(i,g.list.length?'Edit assignments':'+ Assign subs')+'</div>'
+ }).join('')+'</div>'+(!p.length?'<p>Choose the trades this job needs, then assign companies from any saved job.</p>':''),
+ gaps:()=>'<b>'+rosters.filter(g=>approved(g)>=3).length+' / '+p.length+'</b><small>Trades with three approved companies</small>'+rosters.filter(g=>approved(g)<3).sort((a,b)=>approved(a)-approved(b)).map(g=>open(p.indexOf(g.name),g.name+' · '+(3-approved(g))+' short')).join(''),
+ bids:()=>line('Assigned',rows.length)+line('Bid received',rows.filter(r=>r.status==='Bid received').length)+line('Declined',rows.filter(r=>r.status==='Declined').length)+jump('subs','Open subs'),
+ tasks:()=>((job.tasks||[]).slice().sort((a,b)=>(a.start||'z').localeCompare(b.start||'z')).slice(0,5).map(t=>line(t.scope,t.start||'No date')).join('')||'<p>No scheduled tasks</p>')+jump('project','Open schedule'),
+ follow:()=>due(current().filter(r=>r.status!=='Declined'),'Company')+jump('subs','Open subs'),
+ clients:()=>due((job.leads||[]).filter(l=>l.response!=='Declined'),'client')+jump('leads','Open leads')
+ }
+ function due(list,k){return list.filter(x=>x.followUp).sort((a,b)=>a.followUp.localeCompare(b.followUp)).slice(0,5).map(x=>line(x[k],x.followUp+(x.followUp<today()?' · overdue':''))).join('')||'<p>No follow-ups scheduled</p>'}
+ const edit=!!draftWidgets,layoutList=draftWidgets||savedWidgets
+ const ctrl=(action,label)=>'<button data-w="'+action+'">'+label+'</button>'
+ $('workbench').innerHTML='<nav><strong>'+esc(job.name)+' · '+p.length+' trades</strong><span class="right"></span>'+(!edit?tradeButton+ctrl('edit','Edit widgets'):ctrl('reset','Reset')+ctrl('cancel','Cancel')+ctrl('save','Save layout'))+'</nav>'+
+ (edit?'<section><strong>Widget catalog</strong>'+Object.keys(widgetTypes).filter(k=>!layoutList.some(w=>w.k===k)).map(k=>ctrl('add-'+k,'+ '+widgetTypes[k])).join('')+'<small>Drag to reorder or use the arrows. Remove a widget to return it to the catalog.</small></section>':'')+
+ '<div class="wgrid">'+layoutList.map(({k,wide},i)=>'<aside class="widget '+(wide?'wide':'')+'" draggable="'+edit+'" data-slot="'+i+'"><nav><h2>'+widgetTypes[k]+'</h2>'+(edit?ctrl('up','↑')+ctrl('down','↓')+ctrl('size',wide?'Half width':'Full width')+ctrl('remove','Remove'):'')+'</nav><div '+(edit?'inert':'')+'>'+widgetBody[k]()+'</div></aside>').join('')+'</div>'
+}
+function moveWidget(i,to){
+ if(!draftWidgets||!Number.isInteger(i)||to<0||to>=draftWidgets.length)return
+ draftWidgets.splice(to,0,draftWidgets.splice(i,1)[0]);board()
+}
+$('workbench').ondragstart=e=>{const w=e.target.closest('[data-slot]');if(!w||!draftWidgets)return;dragIndex=+w.dataset.slot;e.dataTransfer.setData('text/plain',String(dragIndex))}
+$('workbench').ondragover=e=>{if(draftWidgets)e.preventDefault()}
+$('workbench').ondragend=()=>dragIndex=null
+$('workbench').ondrop=e=>{e.preventDefault();const w=e.target.closest('[data-slot]');if(w)moveWidget(dragIndex,+w.dataset.slot);dragIndex=null}
+$('workbench').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {plan:choose,roster,jump,w}=b.dataset
+ if(choose!=null)return openPlanner()
+ if(roster!=null)return openPlanner(plan()[+roster])
+ if(jump){activate(jump);$(jump==='subs'?'counts':jump==='project'?'newtask':'newlead').scrollIntoView({block:'center'});return}
+ if(!w)return
+ const i=+b.closest('[data-slot]')?.dataset.slot
+ if(w==='edit')draftWidgets=structuredClone(savedWidgets)
+ if(w==='cancel')draftWidgets=null
+ if(w==='reset')draftWidgets=defaults()
+ if(w==='save'){
+ savedWidgets=draftWidgets;draftWidgets=null
+ try{localStorage.setItem(widgetKey,JSON.stringify(savedWidgets))}catch{alert('Layout saved for this session only.')}
+ }
+ if(w.startsWith('add-'))draftWidgets.push({k:w.slice(4),wide:false})
+ if(w==='remove')draftWidgets.splice(i,1)
+ if(w==='size')draftWidgets[i].wide=!draftWidgets[i].wide
+ if(w==='up'||w==='down')return moveWidget(i,i+(w==='up'?-1:1))
+ board()
+}
+$('managePlan').onclick=()=>openPlanner()
+$('assignPlan').onclick=()=>{if(!plan().length)return openPlanner();$('tradeSelect').innerHTML=options(plan());$('tradeChooser').showModal()}
+$('chooseRoster').onclick=()=>{$('tradeChooser').close();openPlanner($('tradeSelect').value)}
 
 boot().then(connectCloud).catch(cloudError)
 </script></html>
